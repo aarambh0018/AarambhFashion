@@ -54,7 +54,9 @@ SET search_path = public
 AS $$
 BEGIN
   IF (NEW.role IS DISTINCT FROM OLD.role OR NEW.is_blocked IS DISTINCT FROM OLD.is_blocked) THEN
-    IF NOT public.is_admin() THEN
+    -- Allow direct SQL Editor / superuser / service_role updates (where auth.uid() is NULL),
+    -- while blocking authenticated non-admin users from escalating their own role.
+    IF auth.uid() IS NOT NULL AND NOT public.is_admin() THEN
       RAISE EXCEPTION 'Only administrators can modify role or blocked status.';
     END IF;
   END IF;

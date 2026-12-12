@@ -8,7 +8,6 @@ import {
   Truck,
   RefreshCw,
   Ruler,
-  Share2,
   Bell,
   CheckCircle2,
   X,
@@ -278,10 +277,6 @@ export function ProductDetailPage() {
     queryClient.invalidateQueries({ queryKey: ['product-reviews', product.id] });
   };
 
-  const whatsappShareUrl = `https://wa.me/?text=${encodeURIComponent(
-    `Check out ${product.name} (${formatINR(effectivePrice)}) on Aarambh Fashion: ${window.location.href}`
-  )}`;
-
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <SEO title={product.seo_title || product.name} description={product.seo_description || product.description} />
@@ -507,18 +502,6 @@ export function ProductDetailPage() {
               </div>
             </form>
           )}
-
-          {/* Share on WhatsApp */}
-          <div className="mt-4">
-            <a
-              href={whatsappShareUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 text-xs font-medium text-emerald-700 hover:underline"
-            >
-              <Share2 className="w-3.5 h-3.5" /> Share on WhatsApp
-            </a>
-          </div>
 
           {/* Pincode Serviceability */}
           <div className="mt-6 pt-6 border-t border-stone-200">

@@ -59,7 +59,7 @@ export function ContactPage() {
           <div className="flex items-start gap-3">
             <Phone className="w-5 h-5 text-accent shrink-0 mt-0.5" />
             <div>
-              <p className="text-sm font-semibold text-stone-900">Phone / WhatsApp</p>
+              <p className="text-sm font-semibold text-stone-900">Phone</p>
               <p className="text-sm text-stone-600">{settings?.contact_phone}</p>
             </div>
           </div>

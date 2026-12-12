@@ -1,7 +1,7 @@
 import { Outlet } from 'react-router-dom';
 import { Header } from './Header';
 import { Footer } from './Footer';
-import { WhatsAppFloat, CookieBanner } from '../common/Widgets';
+import { CookieBanner } from '../common/Widgets';
 import { useSiteSettings } from '../../hooks/useStoreData';
 import { useAuth } from '../../context/AuthContext';
 import { isSupabaseConfigured } from '../../lib/supabase';
@@ -34,7 +34,6 @@ export function StorefrontLayout() {
         <Outlet />
       </main>
       <Footer />
-      <WhatsAppFloat />
       <CookieBanner />
     </div>
   );

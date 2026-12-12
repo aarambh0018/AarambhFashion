@@ -38,7 +38,7 @@ export function Footer() {
   return (
     <footer className="bg-stone-50 border-t border-stone-200 mt-16">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {/* Brand */}
           <div>
             <h3 className="font-serif text-xl font-bold text-stone-900">
@@ -75,23 +75,6 @@ export function Footer() {
               <li><Link to="/category/kids" className="hover:text-accent">Kids</Link></li>
               <li><Link to="/category/jewellery" className="hover:text-accent">Jewellery</Link></li>
               <li><Link to="/category/bags" className="hover:text-accent">Bags &amp; Potlis</Link></li>
-            </ul>
-          </div>
-
-          {/* Customer Care */}
-          <div>
-            <h4 className="font-semibold text-sm uppercase tracking-wider text-stone-900 mb-4">
-              Customer Care
-            </h4>
-            <ul className="space-y-2.5 text-sm text-stone-600">
-              <li><Link to="/page/about-us" className="hover:text-accent">About Us</Link></li>
-              <li><Link to="/contact" className="hover:text-accent">Contact Us</Link></li>
-              <li><Link to="/page/faq" className="hover:text-accent">FAQ</Link></li>
-              <li><Link to="/page/shipping-policy" className="hover:text-accent">Shipping Policy</Link></li>
-              <li><Link to="/page/return-refund-policy" className="hover:text-accent">Return &amp; Refund Policy</Link></li>
-              <li><Link to="/page/size-guide" className="hover:text-accent">Size Guide</Link></li>
-              <li><Link to="/page/privacy-policy" className="hover:text-accent">Privacy Policy</Link></li>
-              <li><Link to="/page/terms-conditions" className="hover:text-accent">Terms &amp; Conditions</Link></li>
             </ul>
           </div>
 
