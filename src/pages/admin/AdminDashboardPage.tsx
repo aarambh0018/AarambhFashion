@@ -37,10 +37,11 @@ export function AdminDashboardPage() {
   const { data: products = [] } = useQuery({
     queryKey: ['admin-dashboard-products'],
     queryFn: async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('products')
-        .select('*')
+        .select('*, product_variants(id, size, color, stock)')
         .order('sold_count', { ascending: false });
+      if (error) throw error;
       return (data || []) as Product[];
     },
   });
@@ -73,7 +74,41 @@ export function AdminDashboardPage() {
     .reduce((s, o) => s + Number(o.total_amount), 0);
 
   const pendingCount = orders.filter((o) => o.status === 'Pending').length;
-  const lowStockProducts = products.filter((p) => p.total_stock <= p.low_stock_threshold);
+  const lowStockAlerts = products
+    .flatMap((p) => {
+      const threshold = p.low_stock_threshold ?? 5;
+      const variants = p.product_variants || [];
+
+      if (variants.length === 0) {
+        const stock = Number(p.total_stock ?? 0);
+        if (stock <= threshold) {
+          return [{ key: p.id, name: p.name, variantLabel: null as string | null, stock }];
+        }
+        return [];
+      }
+
+      const sumStock = variants.reduce((s, v) => s + Number(v.stock ?? 0), 0);
+      if (sumStock <= threshold) {
+        return [
+          {
+            key: p.id,
+            name: p.name,
+            variantLabel: sumStock === 0 ? 'All variants out of stock' : null,
+            stock: sumStock,
+          },
+        ];
+      }
+
+      return variants
+        .filter((v) => Number(v.stock ?? 0) <= threshold)
+        .map((v) => ({
+          key: `${p.id}-${v.id}`,
+          name: p.name,
+          variantLabel: `${v.size} / ${v.color}`,
+          stock: Number(v.stock ?? 0),
+        }));
+    })
+    .sort((a, b) => a.stock - b.stock);
 
   // Chart data (last 7 days)
   const chartData = Array.from({ length: 7 }).map((_, idx) => {
@@ -162,24 +197,34 @@ export function AdminDashboardPage() {
         </div>
 
         <div className="bg-white p-6 rounded-xl border border-stone-200">
-          <h2 className="font-semibold text-stone-900 flex items-center gap-2 mb-4">
-            <AlertTriangle className="w-4 h-4 text-amber-600" /> Low Stock Alerts ({lowStockProducts.length})
-          </h2>
-          <div className="space-y-3 max-h-64 overflow-y-auto">
-            {lowStockProducts.length === 0 ? (
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="font-semibold text-stone-900 flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-amber-600" /> Low Stock Alerts ({lowStockAlerts.length})
+            </h2>
+            <Link to="/admin/inventory" className="text-xs text-accent hover:underline whitespace-nowrap">
+              Inventory →
+            </Link>
+          </div>
+          <div className="space-y-3 max-h-64 overflow-y-auto pr-1">
+            {lowStockAlerts.length === 0 ? (
               <p className="text-sm text-stone-500">All products are well stocked.</p>
             ) : (
-              lowStockProducts.slice(0, 8).map((p) => (
-                <div key={p.id} className="flex items-center justify-between text-sm border-b border-stone-100 pb-2">
-                  <span className="truncate pr-2 text-stone-800">{p.name}</span>
+              lowStockAlerts.map((item) => (
+                <div key={item.key} className="flex items-center justify-between gap-2 text-sm border-b border-stone-100 pb-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-stone-800 font-medium">{item.name}</p>
+                    {item.variantLabel && (
+                      <p className="text-[11px] text-stone-500 truncate">{item.variantLabel}</p>
+                    )}
+                  </div>
                   <span
-                    className={`text-xs font-semibold px-2 py-0.5 rounded ${
-                      p.total_stock === 0
+                    className={`text-xs font-semibold px-2 py-0.5 rounded shrink-0 ${
+                      item.stock === 0
                         ? 'bg-red-100 text-red-700'
                         : 'bg-amber-100 text-amber-800'
                     }`}
                   >
-                    {p.total_stock} left
+                    {item.stock === 0 ? '0 left (Out)' : `${item.stock} left`}
                   </span>
                 </div>
               ))

@@ -46,6 +46,8 @@ export function AdminInventoryPage() {
     }
     toast.success('Stock updated');
     queryClient.invalidateQueries({ queryKey: ['admin-inventory'] });
+    queryClient.invalidateQueries({ queryKey: ['admin-dashboard-products'] });
+    queryClient.invalidateQueries({ queryKey: ['admin-products'] });
   };
 
   return (

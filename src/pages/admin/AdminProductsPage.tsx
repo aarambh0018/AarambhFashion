@@ -256,6 +256,8 @@ export function AdminProductsPage() {
     toast.success(editingId ? 'Product updated' : 'Product created');
     setModalOpen(false);
     queryClient.invalidateQueries({ queryKey: ['admin-products'] });
+    queryClient.invalidateQueries({ queryKey: ['admin-dashboard-products'] });
+    queryClient.invalidateQueries({ queryKey: ['admin-inventory'] });
   };
 
   const handleDelete = async (id: string) => {
@@ -265,6 +267,8 @@ export function AdminProductsPage() {
     else {
       toast.success('Product deleted');
       queryClient.invalidateQueries({ queryKey: ['admin-products'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-dashboard-products'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-inventory'] });
     }
   };
 
@@ -282,6 +286,8 @@ export function AdminProductsPage() {
     setSelectedIds([]);
     toast.success('Bulk action applied');
     queryClient.invalidateQueries({ queryKey: ['admin-products'] });
+    queryClient.invalidateQueries({ queryKey: ['admin-dashboard-products'] });
+    queryClient.invalidateQueries({ queryKey: ['admin-inventory'] });
   };
 
   const exportCsv = () => {
