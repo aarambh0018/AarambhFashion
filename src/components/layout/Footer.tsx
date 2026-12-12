@@ -156,13 +156,13 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="border-t border-stone-300/50 mt-5 pt-4 text-center text-[11px] text-stone-500">
+        <div className="border-t border-stone-300/60 mt-6 pt-6 pb-2 text-center text-sm sm:text-base text-stone-700 font-medium tracking-wide">
           Made by Neel Raja and{' '}
           <a
             href="https://aarnavanand.substack.com"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-stone-700 hover:text-accent underline underline-offset-2 font-medium transition-colors"
+            className="text-accent hover:text-accent-hover underline underline-offset-4 font-semibold transition-colors"
           >
             Aarnav Anand
           </a>
