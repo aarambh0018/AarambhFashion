@@ -10,12 +10,10 @@ INSERT INTO public.site_settings (id) VALUES (1) ON CONFLICT (id) DO NOTHING;
 -- 2. CATEGORIES
 INSERT INTO public.categories (name, slug, description, image_url, display_order, is_active) VALUES
   ('Women', 'women', 'Contemporary ethnic wear, sarees, kurtas, and western silhouettes.', 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=800&q=80', 1, true),
-  ('Men', 'men', 'Tailored kurtas, Nehru jackets, linen shirts, and festive menswear.', 'https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=800&q=80', 2, true),
-  ('Kids', 'kids', 'Comfortable festive & everyday ethnic wear for kids.', 'https://images.unsplash.com/photo-1519238263530-99bdd11df2ea?auto=format&fit=crop&w=800&q=80', 3, true),
-  ('Accessories', 'accessories', 'Handwoven dupattas, stoles, belts, and statement scarves.', 'https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=800&q=80', 4, true),
-  ('Footwear', 'footwear', 'Handcrafted juttis, kolhapuris, and festive heels.', 'https://images.unsplash.com/photo-1543163521-1bf539c55dd2?auto=format&fit=crop&w=800&q=80', 5, true),
-  ('Jewellery', 'jewellery', 'Kundan, oxidized silver, and temple-inspired statement pieces.', 'https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?auto=format&fit=crop&w=800&q=80', 6, true),
-  ('Bags', 'bags', 'Embroidered potlis, leather totes, and festive clutches.', 'https://images.unsplash.com/photo-1548036328-c9fa89d128fa?auto=format&fit=crop&w=800&q=80', 7, true)
+  ('Accessories', 'accessories', 'Handwoven dupattas, stoles, belts, and statement scarves.', 'https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=800&q=80', 2, true),
+  ('Footwear', 'footwear', 'Handcrafted juttis, kolhapuris, and festive heels.', 'https://images.unsplash.com/photo-1543163521-1bf539c55dd2?auto=format&fit=crop&w=800&q=80', 3, true),
+  ('Jewellery', 'jewellery', 'Kundan, oxidized silver, and temple-inspired statement pieces.', 'https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?auto=format&fit=crop&w=800&q=80', 4, true),
+  ('Bags', 'bags', 'Embroidered potlis, leather totes, and festive clutches.', 'https://images.unsplash.com/photo-1548036328-c9fa89d128fa?auto=format&fit=crop&w=800&q=80', 5, true)
 ON CONFLICT (slug) DO NOTHING;
 
 -- Subcategories
@@ -24,10 +22,7 @@ SELECT sub.name, sub.slug, sub.description, c.id, sub.ord, true
 FROM (VALUES
   ('women', 'Kurtas & Sets', 'kurtas-sets', 'Everyday & festive kurta sets', 1),
   ('women', 'Sarees', 'sarees', 'Handloom, silk & organza sarees', 2),
-  ('women', 'Dresses & Co-ords', 'dresses-coords', 'Modern Indo-western dresses', 3),
-  ('men', 'Ethnic Kurtas', 'men-kurtas', 'Cotton & silk blend kurtas', 1),
-  ('men', 'Shirts & Linen', 'men-shirts', 'Breathable linen & cotton shirts', 2),
-  ('men', 'Nehru Jackets', 'nehru-jackets', 'Structured festive waistcoats', 3)
+  ('women', 'Dresses & Co-ords', 'dresses-coords', 'Modern Indo-western dresses', 3)
 ) AS sub(parent_slug, name, slug, description, ord)
 JOIN public.categories c ON c.slug = sub.parent_slug
 ON CONFLICT (slug) DO NOTHING;
@@ -42,16 +37,6 @@ INSERT INTO public.banners (title, subtitle, button_text, button_link, image_des
     'https://images.unsplash.com/photo-1583391733956-6c78276477e2?auto=format&fit=crop&w=1600&q=80',
     'https://images.unsplash.com/photo-1583391733956-6c78276477e2?auto=format&fit=crop&w=800&q=80',
     1,
-    true
-  ),
-  (
-    'Artisanal Menswear',
-    'Bespoke linen shirts & tailored Nehru jackets crafted for Indian summers.',
-    'Shop Men',
-    '/category/men',
-    'https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=1600&q=80',
-    'https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=800&q=80',
-    2,
     true
   ),
   (
@@ -98,18 +83,6 @@ BEGIN
       ('Ivory Mulmul Chikankari Kurti', 'ivory-mulmul-chikankari-kurti', v_women, 'Lucknowi Loom', 1999, 1499, 'AF-WM-004', 'Pure Mulmul Cotton', 'Hand wash separately', ARRAY['S','M','L','XL','XXL'], ARRAY['Ivory','Sage Green'], false, true, true, ARRAY['chikankari','summer','kurti'], 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=900&q=80', 'Authentic Lucknowi hand-embroidered Chikankari kurti on feather-soft mulmul cotton.'),
       -- 5
       ('Pleated Indo-Western Midi Dress', 'pleated-indo-western-midi', v_women, 'Aarambh Studio', 2999, NULL, 'AF-WM-005', 'Crepe Georgette', 'Machine wash cold gentle', ARRAY['XS','S','M','L'], ARRAY['Rust','Black'], true, true, false, ARRAY['western','dress','party'], 'https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=900&q=80', 'Flowing pleated midi dress with cinched waist and subtle metallic thread accents.'),
-      -- 6
-      ('Pure Linen Mandarin Collar Kurta', 'pure-linen-mandarin-kurta', v_men, 'Aarambh Men', 2299, 1799, 'AF-MN-001', '100% European Linen', 'Cold wash, line dry in shade', ARRAY['M','L','XL','XXL'], ARRAY['Beige','Navy'], true, true, true, ARRAY['linen','kurta','summer'], 'https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=900&q=80', 'Tailored straight-fit linen kurta with concealed placket and breathable side slits.'),
-      -- 7
-      ('Raw Silk Textured Nehru Jacket', 'raw-silk-nehru-jacket', v_men, 'Aarambh Heritage', 3299, 2599, 'AF-MN-002', 'Raw Silk Blend', 'Dry clean only', ARRAY['M','L','XL'], ARRAY['Charcoal','Maroon'], true, false, true, ARRAY['festive','jacket','wedding'], 'https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=900&q=80', 'Structured sleeveless Nehru jacket with antique brass buttons and welt pocket.'),
-      -- 8
-      ('Handloom Slub Cotton Casual Shirt', 'handloom-slub-cotton-shirt', v_men, 'Aarambh Men', 1699, 1299, 'AF-MN-003', '100% Handloom Cotton', 'Machine wash cold', ARRAY['S','M','L','XL'], ARRAY['Olive','White'], false, true, false, ARRAY['shirt','casual','cotton'], 'https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?auto=format&fit=crop&w=900&q=80', 'Everyday relaxed-fit handloom slub cotton shirt with mother-of-pearl buttons.'),
-      -- 9
-      ('Festive Silk Blend Kurta Pyjama Set', 'festive-silk-kurta-pyjama', v_men, 'Aarambh Men', 3999, 3199, 'AF-MN-004', 'Art Silk', 'Dry clean recommended', ARRAY['M','L','XL','XXL'], ARRAY['Emerald','Gold'], false, false, true, ARRAY['festive','wedding','kurta'], 'https://images.unsplash.com/photo-1593030761757-71fae45fa0e7?auto=format&fit=crop&w=900&q=80', 'Classic festive kurta paired with tailored churidar pyjama in lustrous art silk.'),
-      -- 10
-      ('Kids Cotton Kurta & Dhoti Set', 'kids-cotton-kurta-dhoti', v_kids, 'Aarambh Junior', 1499, 1199, 'AF-KD-001', '100% Organic Cotton', 'Gentle machine wash', ARRAY['2-3Y','4-5Y','6-7Y','8-9Y'], ARRAY['Saffron','Cream'], true, true, false, ARRAY['kids','festive','cotton'], 'https://images.unsplash.com/photo-1519238263530-99bdd11df2ea?auto=format&fit=crop&w=900&q=80', 'Soft breathable festive kurta with elasticated ready-to-wear dhoti for effortless comfort.'),
-      -- 11
-      ('Girls Embroidered Lehenga Choli', 'girls-embroidered-lehenga-choli', v_kids, 'Aarambh Junior', 2499, 1999, 'AF-KD-002', 'Chanderi & Cotton Lining', 'Dry clean only', ARRAY['2-3Y','4-5Y','6-7Y','8-9Y'], ARRAY['Rani Pink','Peach'], false, true, true, ARRAY['kids','lehenga','festive'], 'https://images.unsplash.com/photo-1518831959646-742c3a14ebf7?auto=format&fit=crop&w=900&q=80', 'Mirror-work Chanderi lehenga choli with soft cotton lining and matching net dupatta.'),
       -- 12
       ('Handwoven Banarasi Silk Dupatta', 'handwoven-banarasi-dupatta', v_acc, 'Aarambh Heritage', 2199, 1699, 'AF-AC-001', 'Katan Silk Blend', 'Dry clean only', ARRAY['Free Size'], ARRAY['Crimson','Gold'], true, false, true, ARRAY['dupatta','festive','silk'], 'https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=900&q=80', '2.5-meter Banarasi brocade dupatta with hand-knotted tassels.'),
       -- 13

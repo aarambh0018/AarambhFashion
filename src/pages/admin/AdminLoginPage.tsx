@@ -32,17 +32,21 @@ export function AdminLoginPage() {
       return;
     }
 
-    const { data: prof } = await supabase
+    const { data: prof, error: profError } = await supabase
       .from('profiles')
       .select('role, is_blocked')
       .eq('id', data.user.id)
-      .single();
+      .maybeSingle();
 
     setLoading(false);
 
-    if (!prof || prof.role !== 'admin' || prof.is_blocked) {
+    if (profError || !prof || prof.role !== 'admin' || prof.is_blocked) {
       await supabase.auth.signOut();
-      toast.error('Access denied. This account does not have administrator privileges.');
+      toast.error(
+        profError
+          ? `Profile lookup failed: ${profError.message}`
+          : 'Access denied. This account does not have administrator privileges.'
+      );
       return;
     }
 

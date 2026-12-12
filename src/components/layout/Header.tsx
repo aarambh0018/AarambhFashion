@@ -181,11 +181,11 @@ export function Header() {
             <Link to="/category/women" className="hover:text-accent transition">
               Women
             </Link>
-            <Link to="/category/men" className="hover:text-accent transition">
-              Men
-            </Link>
             <Link to="/category/jewellery" className="hover:text-accent transition">
               Jewellery
+            </Link>
+            <Link to="/category/bags" className="hover:text-accent transition">
+              Bags
             </Link>
             <Link to="/shop?filter=sale" className="text-accent font-semibold hover:underline">
               Sale

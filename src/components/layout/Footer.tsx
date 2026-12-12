@@ -71,8 +71,8 @@ export function Footer() {
             <ul className="space-y-2.5 text-sm text-stone-600">
               <li><Link to="/shop" className="hover:text-accent">All Products</Link></li>
               <li><Link to="/category/women" className="hover:text-accent">Women</Link></li>
-              <li><Link to="/category/men" className="hover:text-accent">Men</Link></li>
-              <li><Link to="/category/kids" className="hover:text-accent">Kids</Link></li>
+              <li><Link to="/category/accessories" className="hover:text-accent">Accessories</Link></li>
+              <li><Link to="/category/footwear" className="hover:text-accent">Footwear</Link></li>
               <li><Link to="/category/jewellery" className="hover:text-accent">Jewellery</Link></li>
               <li><Link to="/category/bags" className="hover:text-accent">Bags &amp; Potlis</Link></li>
             </ul>
