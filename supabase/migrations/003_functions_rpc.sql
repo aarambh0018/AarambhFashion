@@ -217,7 +217,7 @@ BEGIN
 
   -- 6. Delivery & COD fee from site_settings
   SELECT * INTO v_settings FROM public.site_settings WHERE id = 1;
-  IF (v_subtotal - v_discount) >= COALESCE(v_settings.free_delivery_threshold, 999) THEN
+  IF (v_subtotal - v_discount) >= COALESCE(v_settings.free_delivery_threshold, 1999) THEN
     v_delivery := 0;
   ELSE
     v_delivery := COALESCE(v_settings.delivery_charge, 49);
@@ -518,3 +518,19 @@ BEGIN
   END LOOP;
 END;
 $$;
+
+-- ============================================================================
+-- 6. SAFE CURRENT USER PROFILE LOOKUP
+-- ============================================================================
+CREATE OR REPLACE FUNCTION public.get_my_profile()
+RETURNS public.profiles
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT * FROM public.profiles WHERE id = auth.uid() LIMIT 1;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.get_my_profile() TO authenticated;
+

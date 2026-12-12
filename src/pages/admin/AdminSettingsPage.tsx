@@ -16,7 +16,7 @@ export function AdminSettingsPage() {
   const [whatsappNumber, setWhatsappNumber] = useState('');
   const [storeAddress, setStoreAddress] = useState('');
   const [deliveryCharge, setDeliveryCharge] = useState(49);
-  const [freeThreshold, setFreeThreshold] = useState(999);
+  const [freeThreshold, setFreeThreshold] = useState(1999);
   const [codFee, setCodFee] = useState(0);
   const [maintenanceMode, setMaintenanceMode] = useState(false);
 
@@ -145,7 +145,7 @@ export function AdminSettingsPage() {
             <input value={contactPhone} onChange={(e) => setContactPhone(e.target.value)} className="w-full px-3 py-2 border rounded-lg" />
           </div>
           <div>
-            <label className="block text-xs font-medium mb-1">WhatsApp Number (digits only, e.g. 919876543210)</label>
+            <label className="block text-xs font-medium mb-1">WhatsApp Number (digits only, e.g. 919408682274)</label>
             <input value={whatsappNumber} onChange={(e) => setWhatsappNumber(e.target.value)} className="w-full px-3 py-2 border rounded-lg" />
           </div>
         </div>

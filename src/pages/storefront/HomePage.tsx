@@ -15,6 +15,7 @@ import {
   useCategories,
   useFeaturedProducts,
   useSiteSettings,
+  FALLBACK_BANNERS,
 } from '../../hooks/useStoreData';
 import { ProductCard, ProductCardSkeleton } from '../../components/product/ProductCard';
 import { SEO } from '../../components/common/SEO';
@@ -30,17 +31,20 @@ const TESTIMONIALS = [
   {
     name: 'Meera Nair',
     city: 'Bengaluru',
-    text: 'The Chanderi kurta set arrived in 3 days. Fabric feels luxurious and the zari detailing is exquisite!',
+    product: 'Zari Embroidered Chanderi Kurta Set',
+    text: 'The Chanderi kurta set arrived in 3 days. The weave feels breathable yet festive, and the zari border detailing is exquisite.',
   },
   {
-    name: 'Rohan Deshmukh',
+    name: 'Ananya Kulkarni',
     city: 'Pune',
-    text: 'Ordered a linen kurta and Nehru jacket via Cash on Delivery. True to size and great stitching.',
+    product: 'Banarasi Organza Tissue Saree',
+    text: 'Ordered the Banarasi organza saree for a family wedding via Cash on Delivery. The drape is feather-light and true to every photo.',
   },
   {
     name: 'Kavya Patel',
     city: 'Ahmedabad',
-    text: 'Love the Kundan chandbalis and velvet potli. Packaging was thoughtful and delivery was super quick.',
+    product: 'Kundan Chandbalis & Chikankari Kurti',
+    text: 'Love the Kundan chandbalis and ivory mulmul kurti. Thoughtful packaging, soft fabric, and prompt doorstep delivery.',
   },
 ];
 
@@ -55,132 +59,120 @@ export function HomePage() {
 
   const [slideIndex, setSlideIndex] = useState(0);
 
+  const displayBanners = banners.length > 0 ? banners : FALLBACK_BANNERS;
+
   useEffect(() => {
-    if (banners.length <= 1) return;
+    if (displayBanners.length <= 1) return;
     const t = setInterval(() => {
-      setSlideIndex((i) => (i + 1) % banners.length);
+      setSlideIndex((i) => (i + 1) % displayBanners.length);
     }, 5500);
     return () => clearInterval(t);
-  }, [banners.length]);
+  }, [displayBanners.length]);
 
   const topCategories = categories.filter((c) => !c.parent_id);
   const sections = [...(settings?.homepage_sections || [])]
     .filter((s) => s.visible)
     .sort((a, b) => a.order - b.order);
 
-  const activeBanner = banners[slideIndex];
+  const activeBanner = displayBanners[slideIndex % displayBanners.length];
 
   return (
     <div>
       <SEO
         title="Aarambh Fashion | Contemporary Indian & Ethnic Wear"
-        description="Shop handcrafted Indian ethnic wear, sarees, kurtas, jewellery, and accessories. Free delivery above ₹999 and Cash on Delivery across India."
+        description="Shop handcrafted women's Indian ethnic wear, sarees, kurtas, jewellery, and dupattas. Free delivery above ₹1,999 and Cash on Delivery across India."
       />
 
-      {/* Hero Carousel */}
-      <section className="relative bg-stone-100 overflow-hidden">
-        {banners.length > 0 && activeBanner ? (
-          <div className="relative h-[440px] sm:h-[520px] lg:h-[580px]">
-            <picture>
-              {activeBanner.image_mobile && (
-                <source media="(max-width: 640px)" srcSet={activeBanner.image_mobile} />
-              )}
-              <img
-                src={activeBanner.image_desktop}
-                alt={activeBanner.title}
-                className="w-full h-full object-cover"
-              />
-            </picture>
-            <div className="absolute inset-0 bg-gradient-to-r from-black/65 via-black/35 to-transparent flex items-center">
-              <div className="max-w-7xl mx-auto px-6 sm:px-10 w-full">
-                <div className="max-w-xl text-white">
-                  <p className="text-xs uppercase tracking-[0.2em] text-stone-200 mb-3">
-                    Aarambh Fashion
+      {/* Editorial Hero Showcase */}
+      <section className="relative bg-stone-900 overflow-hidden">
+        <div className="relative h-[460px] sm:h-[540px] lg:h-[620px]">
+          <picture>
+            {activeBanner.image_mobile && (
+              <source media="(max-width: 640px)" srcSet={activeBanner.image_mobile} />
+            )}
+            <img
+              src={activeBanner.image_desktop}
+              alt={activeBanner.title}
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover object-center"
+            />
+          </picture>
+          <div className="absolute inset-0 bg-gradient-to-r from-stone-950/80 via-stone-900/45 to-transparent flex items-center">
+            <div className="max-w-7xl mx-auto px-6 sm:px-10 w-full">
+              <div className="max-w-xl text-white">
+                <p className="text-xs uppercase tracking-[0.25em] text-amber-200/90 font-medium mb-3">
+                  Curated Women&apos;s Atelier
+                </p>
+                <h1 className="font-serif text-3xl sm:text-5xl lg:text-6xl font-semibold leading-[1.12] tracking-tight">
+                  {activeBanner.title}
+                </h1>
+                {activeBanner.subtitle && (
+                  <p className="mt-4 text-sm sm:text-base text-stone-200 leading-relaxed max-w-lg">
+                    {activeBanner.subtitle}
                   </p>
-                  <h1 className="font-serif text-3xl sm:text-5xl font-bold leading-tight">
-                    {activeBanner.title}
-                  </h1>
-                  {activeBanner.subtitle && (
-                    <p className="mt-4 text-sm sm:text-base text-stone-200 leading-relaxed">
-                      {activeBanner.subtitle}
-                    </p>
-                  )}
+                )}
+                <div className="mt-7 flex flex-wrap items-center gap-4">
                   <Link
                     to={activeBanner.button_link || '/shop'}
-                    className="inline-flex items-center gap-2 mt-6 bg-accent hover:bg-accent-hover text-white px-6 py-3 rounded-lg font-medium text-sm transition"
+                    className="inline-flex items-center gap-2 bg-accent hover:bg-accent-hover text-white px-7 py-3.5 rounded-lg font-medium text-sm tracking-wide transition shadow-md whitespace-nowrap"
                   >
-                    {activeBanner.button_text || 'Shop Now'}
+                    {activeBanner.button_text || 'Explore Collection'}
                     <ArrowRight className="w-4 h-4" />
                   </Link>
                 </div>
               </div>
             </div>
+          </div>
 
-            {banners.length > 1 && (
-              <>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setSlideIndex((slideIndex - 1 + banners.length) % banners.length)
-                  }
-                  aria-label="Previous slide"
-                  className="absolute left-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-white/80 hover:bg-white text-stone-900 shadow"
-                >
-                  <ChevronLeft className="w-5 h-5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSlideIndex((slideIndex + 1) % banners.length)}
-                  aria-label="Next slide"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-white/80 hover:bg-white text-stone-900 shadow"
-                >
-                  <ChevronRight className="w-5 h-5" />
-                </button>
-                <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2">
-                  {banners.map((b, idx) => (
-                    <button
-                      key={b.id}
-                      type="button"
-                      onClick={() => setSlideIndex(idx)}
-                      aria-label={`Go to slide ${idx + 1}`}
-                      className={`h-2 rounded-full transition-all ${
-                        idx === slideIndex ? 'w-6 bg-white' : 'w-2 bg-white/50'
-                      }`}
-                    />
-                  ))}
-                </div>
-              </>
-            )}
-          </div>
-        ) : (
-          <div className="py-24 px-6 text-center bg-stone-50">
-            <h1 className="font-serif text-4xl sm:text-5xl font-bold text-stone-900">
-              Timeless Indian Craftsmanship
-            </h1>
-            <p className="mt-4 text-stone-600 max-w-xl mx-auto">
-              Curated ethnic wear, handloom sarees, linen menswear, and artisanal jewellery.
-            </p>
-            <Link
-              to="/shop"
-              className="inline-flex items-center gap-2 mt-6 bg-accent hover:bg-accent-hover text-white px-6 py-3 rounded-lg font-medium text-sm"
-            >
-              Shop Collection <ArrowRight className="w-4 h-4" />
-            </Link>
-          </div>
-        )}
+          {displayBanners.length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={() =>
+                  setSlideIndex((slideIndex - 1 + displayBanners.length) % displayBanners.length)
+                }
+                aria-label="Previous slide"
+                className="absolute left-4 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-white/85 hover:bg-white text-stone-900 shadow transition"
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setSlideIndex((slideIndex + 1) % displayBanners.length)}
+                aria-label="Next slide"
+                className="absolute right-4 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-white/85 hover:bg-white text-stone-900 shadow transition"
+              >
+                <ChevronRight className="w-5 h-5" />
+              </button>
+              <div className="absolute bottom-5 left-1/2 -translate-x-1/2 flex gap-2">
+                {displayBanners.map((b, idx) => (
+                  <button
+                    key={b.id}
+                    type="button"
+                    onClick={() => setSlideIndex(idx)}
+                    aria-label={`Go to slide ${idx + 1}`}
+                    className={`h-1.5 rounded-full transition-all ${
+                      idx === slideIndex ? 'w-7 bg-white' : 'w-2 bg-white/50'
+                    }`}
+                  />
+                ))}
+              </div>
+            </>
+          )}
+        </div>
       </section>
 
-      {/* Promo Strip */}
-      <section className="border-b border-stone-200 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 grid grid-cols-2 lg:grid-cols-4 gap-6">
+      {/* Classic 4-Column Service & Craftsmanship Strip */}
+      <section className="border-b border-stone-200/80 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 grid grid-cols-2 lg:grid-cols-4 gap-6">
           {(settings?.promo_strip_items || []).map((item, idx) => (
-            <div key={idx} className="flex items-center gap-3">
-              <div className="p-2.5 rounded-full bg-accent-light shrink-0">
+            <div key={idx} className="flex items-center gap-3.5">
+              <div className="p-2.5 rounded-xl bg-accent-light border border-accent/10 shrink-0">
                 {PROMO_ICONS[item.icon] || <Truck className="w-5 h-5 text-accent" />}
               </div>
               <div>
                 <p className="text-sm font-semibold text-stone-900">{item.title}</p>
-                <p className="text-xs text-stone-500">{item.subtitle}</p>
+                <p className="text-xs text-stone-500 mt-0.5">{item.subtitle}</p>
               </div>
             </div>
           ))}
@@ -191,40 +183,46 @@ export function HomePage() {
       {sections.map((sec) => {
         if (sec.key === 'categories' && topCategories.length > 0) {
           return (
-            <section key={sec.key} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
-              <div className="flex items-end justify-between mb-8">
+            <section key={sec.key} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+              <div className="flex items-end justify-between mb-10 border-b border-stone-200/80 pb-4">
                 <div>
-                  <h2 className="font-serif text-2xl sm:text-3xl font-bold text-stone-900">
+                  <p className="text-xs uppercase tracking-[0.2em] text-accent-gold font-medium mb-1">
+                    Curated Edits
+                  </p>
+                  <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-stone-900">
                     {sec.title}
                   </h2>
-                  <p className="text-sm text-stone-500 mt-1">Explore our curated categories</p>
                 </div>
-                <Link to="/shop" className="text-sm font-medium text-accent hover:underline">
+                <Link
+                  to="/shop"
+                  className="text-sm font-medium text-accent hover:underline whitespace-nowrap"
+                >
                   View All →
                 </Link>
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-4">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 sm:gap-8">
                 {topCategories.map((cat) => (
                   <Link
                     key={cat.id}
                     to={`/category/${cat.slug}`}
-                    className="group text-center"
+                    className="group block text-center"
                   >
-                    <div className="aspect-square rounded-full overflow-hidden border border-stone-200 bg-stone-100 mx-auto">
+                    <div className="aspect-[3/4] rounded-xl overflow-hidden border border-stone-200/80 bg-[#F3EEE7]">
                       {cat.image_url ? (
                         <img
                           src={cat.image_url}
                           alt={cat.name}
                           loading="lazy"
-                          className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
                         />
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center font-serif text-xl text-stone-400">
+                        <div className="w-full h-full flex items-center justify-center font-serif text-3xl text-stone-400">
                           {cat.name[0]}
                         </div>
                       )}
                     </div>
-                    <p className="mt-2.5 text-sm font-medium text-stone-900 group-hover:text-accent">
+                    <p className="mt-3 font-serif text-base font-medium text-stone-900 group-hover:text-accent transition-colors">
                       {cat.name}
                     </p>
                   </Link>
@@ -284,26 +282,38 @@ export function HomePage() {
 
         if (sec.key === 'testimonials') {
           return (
-            <section key={sec.key} className="bg-stone-50 py-14 border-y border-stone-200">
+            <section key={sec.key} className="bg-[#F3EEE7] py-16 border-y border-stone-200/80">
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <h2 className="font-serif text-2xl sm:text-3xl font-bold text-stone-900 text-center mb-10">
-                  {sec.title}
-                </h2>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="text-center max-w-xl mx-auto mb-12">
+                  <p className="text-xs uppercase tracking-[0.2em] text-accent-gold font-medium mb-2">
+                    Customer Stories
+                  </p>
+                  <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-stone-900">
+                    {sec.title}
+                  </h2>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
                   {TESTIMONIALS.map((t, idx) => (
                     <div
                       key={idx}
-                      className="bg-white p-6 rounded-xl border border-stone-200 shadow-sm"
+                      className="bg-white p-7 rounded-xl border border-stone-200/80 flex flex-col justify-between"
                     >
-                      <div className="flex gap-1 mb-3">
-                        {[1, 2, 3, 4, 5].map((s) => (
-                          <Star key={s} className="w-4 h-4 fill-amber-400 text-amber-400" />
-                        ))}
+                      <div>
+                        <div className="flex gap-1 mb-4">
+                          {[1, 2, 3, 4, 5].map((s) => (
+                            <Star key={s} className="w-4 h-4 fill-amber-500 text-amber-500" />
+                          ))}
+                        </div>
+                        <p className="text-sm text-stone-700 leading-relaxed">
+                          &ldquo;{t.text}&rdquo;
+                        </p>
                       </div>
-                      <p className="text-sm text-stone-700 leading-relaxed">&ldquo;{t.text}&rdquo;</p>
-                      <p className="mt-4 text-xs font-semibold text-stone-900">
-                        {t.name} <span className="font-normal text-stone-500">• {t.city}</span>
-                      </p>
+                      <div className="mt-5 pt-4 border-t border-stone-100">
+                        <p className="text-sm font-semibold text-stone-900">{t.name}</p>
+                        <p className="text-xs text-stone-500 mt-0.5">
+                          {t.city} · {t.product}
+                        </p>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -314,6 +324,47 @@ export function HomePage() {
 
         return null;
       })}
+
+      {/* Editorial Heritage Story Band */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center bg-white border border-stone-200/80 rounded-2xl overflow-hidden">
+          <div className="aspect-[4/3] lg:aspect-auto lg:h-full bg-[#F3EEE7]">
+            <img
+              src="/src/assets/images/banarasi_silk_dupatta_1797072221637.jpg"
+              alt="Handwoven Banarasi Katan Silk Craftsmanship"
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover"
+            />
+          </div>
+          <div className="p-8 sm:p-12 lg:p-14">
+            <p className="text-xs uppercase tracking-[0.2em] text-accent-gold font-medium mb-2">
+              Handcrafted in India
+            </p>
+            <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-stone-900 leading-snug">
+              Heirloom Looms, Tailored for Today
+            </h2>
+            <p className="mt-4 text-sm sm:text-base text-stone-600 leading-relaxed">
+              Every Aarambh Fashion garment begins with handwoven Chanderi, breathable Mulmul, or
+              Banarasi organza sourced directly from artisan clusters across Gujarat, Rajasthan,
+              Lucknow, and Varanasi—finished for effortless comfort and timeless grace.
+            </p>
+            <div className="mt-7 flex flex-wrap gap-4">
+              <Link
+                to="/page/about-us"
+                className="inline-flex items-center gap-2 px-6 py-3 bg-stone-900 hover:bg-stone-800 text-white text-sm font-medium rounded-lg transition"
+              >
+                Read Our Story <ArrowRight className="w-4 h-4" />
+              </Link>
+              <Link
+                to="/contact"
+                className="inline-flex items-center gap-2 px-6 py-3 border border-stone-300 hover:border-accent text-stone-800 hover:text-accent text-sm font-medium rounded-lg transition"
+              >
+                Styling Help
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }
@@ -332,14 +383,14 @@ function ProductSection({
   if (!loading && (!products || products.length === 0)) return null;
 
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-      <div className="flex items-end justify-between mb-6">
-        <h2 className="font-serif text-2xl sm:text-3xl font-bold text-stone-900">{title}</h2>
-        <Link to={link} className="text-sm font-medium text-accent hover:underline">
+    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+      <div className="flex items-end justify-between mb-8 border-b border-stone-200/80 pb-4">
+        <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-stone-900">{title}</h2>
+        <Link to={link} className="text-sm font-medium text-accent hover:underline whitespace-nowrap">
           View All →
         </Link>
       </div>
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-5 sm:gap-6">
         {loading
           ? Array.from({ length: 4 }).map((_, i) => <ProductCardSkeleton key={i} />)
           : products?.map((p) => <ProductCard key={p.id} product={p} />)}

@@ -328,16 +328,16 @@ CREATE TABLE IF NOT EXISTS public.site_settings (
   logo_url text DEFAULT '',
   favicon_url text DEFAULT '',
   contact_email text NOT NULL DEFAULT 'care@aarambhfashion.in',
-  contact_phone text NOT NULL DEFAULT '+91 98765 43210',
-  whatsapp_number text NOT NULL DEFAULT '919876543210',
+  contact_phone text NOT NULL DEFAULT '+91 94086 82274',
+  whatsapp_number text NOT NULL DEFAULT '919408682274',
   store_address text NOT NULL DEFAULT '14, Heritage Arcade, C.G. Road, Ahmedabad, Gujarat - 380009',
-  announcement_text text DEFAULT 'Free Delivery across India on orders above ₹999 | Cash on Delivery Available',
+  announcement_text text DEFAULT 'Free Delivery across India on orders above ₹1,999 | Cash on Delivery Available',
   announcement_active boolean NOT NULL DEFAULT true,
   promo_strip_items jsonb NOT NULL DEFAULT '[
-    {"icon": "truck", "title": "Free Delivery Above ₹999", "subtitle": "Pan-India shipping"},
+    {"icon": "truck", "title": "Free Delivery Above ₹1,999", "subtitle": "Pan-India shipping"},
     {"icon": "banknote", "title": "Cash on Delivery", "subtitle": "Pay at your doorstep"},
     {"icon": "refresh", "title": "7-Day Easy Returns", "subtitle": "Hassle-free exchange"},
-    {"icon": "shield", "title": "100% Authentic", "subtitle": "Curated Indian & contemporary wear"}
+    {"icon": "shield", "title": "100% Authentic Craft", "subtitle": "Curated women'\''s ethnic wear"}
   ]'::jsonb,
   social_links jsonb NOT NULL DEFAULT '{
     "instagram": "https://instagram.com",
@@ -346,7 +346,7 @@ CREATE TABLE IF NOT EXISTS public.site_settings (
     "pinterest": "https://pinterest.com"
   }'::jsonb,
   delivery_charge numeric(10, 2) NOT NULL DEFAULT 49,
-  free_delivery_threshold numeric(10, 2) NOT NULL DEFAULT 999,
+  free_delivery_threshold numeric(10, 2) NOT NULL DEFAULT 1999,
   cod_fee numeric(10, 2) NOT NULL DEFAULT 0,
   return_policy_summary text DEFAULT 'Easy 7-day returns & exchanges on unworn items with original tags.',
   maintenance_mode boolean NOT NULL DEFAULT false,

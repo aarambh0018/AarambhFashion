@@ -12,7 +12,7 @@ export function AdminCouponsPage() {
   const [code, setCode] = useState('');
   const [discountType, setDiscountType] = useState<'percentage' | 'flat'>('percentage');
   const [discountValue, setDiscountValue] = useState(10);
-  const [minOrder, setMinOrder] = useState(999);
+  const [minOrder, setMinOrder] = useState(1999);
   const [maxDiscount, setMaxDiscount] = useState('');
   const [usageLimit, setUsageLimit] = useState('');
 

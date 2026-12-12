@@ -26,9 +26,11 @@ export function Header() {
   const { data: categories = [] } = useCategories();
   const navigate = useNavigate();
 
+  const [announcementDismissed, setAnnouncementDismissed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [megaMenuOpen, setMegaMenuOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [suggestions, setSuggestions] = useState<Product[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -41,7 +43,6 @@ export function Header() {
   const getSubcategories = (parentId: string) =>
     categories.filter((c) => c.parent_id === parentId);
 
-  // Debounced search suggestions
   useEffect(() => {
     const q = searchQuery.trim();
     if (q.length < 2 || !isSupabaseConfigured) {
@@ -62,7 +63,6 @@ export function Header() {
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
-  // Close dropdowns on outside click
   useEffect(() => {
     const handleClick = (e: MouseEvent) => {
       if (searchRef.current && !searchRef.current.contains(e.target as Node)) {
@@ -77,22 +77,31 @@ export function Header() {
     e.preventDefault();
     if (!searchQuery.trim()) return;
     setShowSuggestions(false);
+    setSearchOpen(false);
     navigate(`/shop?q=${encodeURIComponent(searchQuery.trim())}`);
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-white border-b border-stone-200">
-      {/* Announcement Bar */}
-      {settings?.announcement_active && settings?.announcement_text && (
-        <div className="bg-stone-900 text-white text-xs text-center py-2 px-4 tracking-wide">
-          {settings.announcement_text}
+    <header className="sticky top-0 z-40 bg-[#FAF8F5]/95 backdrop-blur-md border-b border-stone-200/80">
+      {/* Slim Dismissible Announcement Bar (<= 36px) */}
+      {!announcementDismissed && settings?.announcement_active && settings?.announcement_text && (
+        <div className="bg-stone-900 text-stone-100 text-xs py-1.5 px-8 relative flex items-center justify-center min-h-[32px]">
+          <p className="truncate text-center tracking-wide">{settings.announcement_text}</p>
+          <button
+            type="button"
+            onClick={() => setAnnouncementDismissed(true)}
+            aria-label="Dismiss announcement"
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-white p-1"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
         </div>
       )}
 
-      {/* Unverified Email Warning Banner */}
+      {/* Unverified Email Warning */}
       {user && !isEmailVerified && (
-        <div className="bg-amber-50 border-b border-amber-200 text-amber-900 text-xs sm:text-sm py-2 px-4 flex items-center justify-center gap-2 flex-wrap">
-          <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+        <div className="bg-amber-50 border-b border-amber-200 text-amber-900 text-xs py-1.5 px-4 flex items-center justify-center gap-2 flex-wrap">
+          <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
           <span>Please verify your email address to add items to cart and place orders.</span>
           <Link to="/verify-email" className="font-semibold underline hover:text-amber-700">
             Verify Now
@@ -100,33 +109,37 @@ export function Header() {
         </div>
       )}
 
+      {/* Main 3-Zone Top Bar */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16 gap-4">
-          {/* Mobile menu button + Logo */}
-          <div className="flex items-center gap-3">
+        <div className="flex items-center justify-between h-16 gap-8">
+          {/* Zone 1: Brand Wordmark (+ Mobile Menu Toggle) */}
+          <div className="flex items-center gap-3 shrink-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className="lg:hidden p-2 -ml-2 text-stone-700 hover:text-stone-900"
               aria-label="Toggle navigation menu"
             >
-              {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
 
-            <Link to="/" className="flex items-center gap-2 shrink-0">
+            <Link to="/" className="whitespace-nowrap shrink-0">
               {settings?.logo_url ? (
                 <img src={settings.logo_url} alt={settings.store_name} className="h-8 w-auto" />
               ) : (
-                <span className="font-serif text-xl sm:text-2xl font-bold tracking-tight text-stone-900">
-                  Aarambh <span className="text-accent">Fashion</span>
+                <span className="font-serif text-xl sm:text-2xl font-semibold tracking-tight text-stone-900">
+                  Aarambh <span className="text-accent italic font-medium">Fashion</span>
                 </span>
               )}
             </Link>
           </div>
 
-          {/* Desktop Nav */}
+          {/* Zone 2: Clean Single-Line Nav Links */}
           <nav className="hidden lg:flex items-center gap-7 text-sm font-medium text-stone-700">
-            <Link to="/" className="hover:text-accent transition">
+            <Link
+              to="/"
+              className="whitespace-nowrap shrink-0 py-1 border-b border-transparent hover:border-accent hover:text-stone-900 transition-colors"
+            >
               Home
             </Link>
             <div
@@ -136,14 +149,13 @@ export function Header() {
             >
               <Link
                 to="/shop"
-                className="flex items-center gap-1 py-5 hover:text-accent transition"
+                className="flex items-center gap-1 py-5 whitespace-nowrap shrink-0 hover:text-accent transition-colors"
               >
-                Shop <ChevronDown className="w-4 h-4" />
+                Shop <ChevronDown className="w-3.5 h-3.5" />
               </Link>
 
-              {/* Categories Mega-Menu */}
               {megaMenuOpen && topCategories.length > 0 && (
-                <div className="absolute left-0 top-full w-[640px] bg-white border border-stone-200 shadow-xl rounded-b-xl p-6 grid grid-cols-3 gap-6 z-50">
+                <div className="absolute left-0 top-full w-[560px] bg-white border border-stone-200 shadow-xl rounded-b-xl p-6 grid grid-cols-3 gap-6 z-50">
                   {topCategories.slice(0, 6).map((cat) => {
                     const subs = getSubcategories(cat.id);
                     return (
@@ -151,7 +163,7 @@ export function Header() {
                         <Link
                           to={`/category/${cat.slug}`}
                           onClick={() => setMegaMenuOpen(false)}
-                          className="font-semibold text-stone-900 hover:text-accent block mb-2"
+                          className="font-serif font-semibold text-stone-900 hover:text-accent block mb-2"
                         >
                           {cat.name}
                         </Link>
@@ -162,7 +174,7 @@ export function Header() {
                                 <Link
                                   to={`/category/${sub.slug}`}
                                   onClick={() => setMegaMenuOpen(false)}
-                                  className="hover:text-accent"
+                                  className="hover:text-accent transition-colors"
                                 >
                                   {sub.name}
                                 </Link>
@@ -170,7 +182,9 @@ export function Header() {
                             ))}
                           </ul>
                         ) : (
-                          <p className="text-xs text-stone-400 line-clamp-2">{cat.description}</p>
+                          <p className="text-xs text-stone-500 line-clamp-2 leading-relaxed">
+                            {cat.description}
+                          </p>
                         )}
                       </div>
                     );
@@ -178,89 +192,45 @@ export function Header() {
                 </div>
               )}
             </div>
-            <Link to="/category/women" className="hover:text-accent transition">
-              Women
+            <Link
+              to="/category/women"
+              className="whitespace-nowrap shrink-0 py-1 border-b border-transparent hover:border-accent hover:text-stone-900 transition-colors"
+            >
+              Ethnic Wear
             </Link>
-            <Link to="/category/jewellery" className="hover:text-accent transition">
+            <Link
+              to="/category/jewellery"
+              className="whitespace-nowrap shrink-0 py-1 border-b border-transparent hover:border-accent hover:text-stone-900 transition-colors"
+            >
               Jewellery
             </Link>
-            <Link to="/category/bags" className="hover:text-accent transition">
-              Bags
-            </Link>
-            <Link to="/shop?filter=sale" className="text-accent font-semibold hover:underline">
-              Sale
+            <Link
+              to="/shop?filter=sale"
+              className="whitespace-nowrap shrink-0 py-1 text-accent font-semibold border-b border-transparent hover:border-accent transition-colors"
+            >
+              Festive Sale
             </Link>
           </nav>
 
-          {/* Search Bar (Desktop) */}
-          <div ref={searchRef} className="hidden md:block relative flex-1 max-w-xs lg:max-w-sm">
-            <form onSubmit={handleSearchSubmit}>
-              <Search className="w-4 h-4 text-stone-400 absolute left-3 top-2.5" />
-              <input
-                type="search"
-                value={searchQuery}
-                onFocus={() => setShowSuggestions(true)}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value);
-                  setShowSuggestions(true);
-                }}
-                placeholder="Search kurtas, sarees, juttis..."
-                aria-label="Search products"
-                className="w-full pl-9 pr-3 py-2 bg-stone-50 border border-stone-200 rounded-full text-sm focus:outline-none focus:bg-white focus:border-accent"
-              />
-            </form>
+          {/* Zone 3: Search + Wishlist + Bag + Account */}
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setSearchOpen(!searchOpen)}
+              className="p-2 text-stone-700 hover:text-accent transition-colors"
+              aria-label="Toggle product search"
+            >
+              <Search className="w-5 h-5" />
+            </button>
 
-            {showSuggestions && suggestions.length > 0 && (
-              <div className="absolute left-0 right-0 mt-1 bg-white border border-stone-200 rounded-xl shadow-lg overflow-hidden z-50">
-                {suggestions.map((p) => {
-                  const img =
-                    p.product_images?.find((i) => i.is_primary)?.url ||
-                    p.product_images?.[0]?.url ||
-                    '';
-                  return (
-                    <Link
-                      key={p.id}
-                      to={`/product/${p.slug}`}
-                      onClick={() => setShowSuggestions(false)}
-                      className="flex items-center gap-3 p-2.5 hover:bg-stone-50 transition"
-                    >
-                      {img && (
-                        <img
-                          src={img}
-                          alt={p.name}
-                          className="w-10 h-10 object-cover rounded"
-                        />
-                      )}
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-medium text-stone-900 truncate">{p.name}</p>
-                        <p className="text-xs text-accent font-semibold">
-                          {formatINR(p.sale_price ?? p.price)}
-                        </p>
-                      </div>
-                    </Link>
-                  );
-                })}
-                <button
-                  type="button"
-                  onClick={handleSearchSubmit}
-                  className="w-full text-center py-2 text-xs font-medium text-accent bg-stone-50 hover:bg-stone-100 border-t border-stone-100"
-                >
-                  View all results for &ldquo;{searchQuery}&rdquo;
-                </button>
-              </div>
-            )}
-          </div>
-
-          {/* Right Icons */}
-          <div className="flex items-center gap-2 sm:gap-4">
             <Link
               to="/account?tab=wishlist"
-              className="relative p-2 text-stone-700 hover:text-accent transition"
+              className="relative p-2 text-stone-700 hover:text-accent transition-colors"
               aria-label="Wishlist"
             >
               <Heart className="w-5 h-5" />
               {wishlistProductIds.length > 0 && (
-                <span className="absolute top-1 right-1 bg-accent text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
+                <span className="absolute top-1 right-1 bg-accent text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center tabular-nums">
                   {wishlistProductIds.length}
                 </span>
               )}
@@ -268,27 +238,26 @@ export function Header() {
 
             <Link
               to="/cart"
-              className="relative p-2 text-stone-700 hover:text-accent transition"
-              aria-label="Shopping Cart"
+              className="relative p-2 text-stone-700 hover:text-accent transition-colors"
+              aria-label="Shopping Bag"
             >
               <ShoppingBag className="w-5 h-5" />
               {cartCount > 0 && (
-                <span className="absolute top-1 right-1 bg-accent text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
+                <span className="absolute top-1 right-1 bg-accent text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center tabular-nums">
                   {cartCount}
                 </span>
               )}
             </Link>
 
-            {/* Account Dropdown */}
             <div className="relative">
               <button
                 type="button"
                 onClick={() => setAccountMenuOpen(!accountMenuOpen)}
-                className="flex items-center gap-1.5 p-2 text-stone-700 hover:text-accent transition"
+                className="flex items-center gap-1.5 px-2.5 py-2 text-stone-700 hover:text-accent transition-colors whitespace-nowrap"
                 aria-label="Account menu"
               >
                 <User className="w-5 h-5" />
-                <span className="hidden xl:inline text-sm font-medium max-w-[100px] truncate">
+                <span className="hidden md:inline text-sm font-medium max-w-[96px] truncate">
                   {user ? profile?.full_name?.split(' ')[0] || 'Account' : 'Sign In'}
                 </span>
               </button>
@@ -296,11 +265,11 @@ export function Header() {
               {accountMenuOpen && (
                 <div
                   onMouseLeave={() => setAccountMenuOpen(false)}
-                  className="absolute right-0 mt-1 w-52 bg-white border border-stone-200 rounded-xl shadow-lg py-2 z-50 text-sm"
+                  className="absolute right-0 mt-1 w-56 bg-white border border-stone-200 rounded-xl shadow-lg py-2 z-50 text-sm"
                 >
                   {user ? (
                     <>
-                      <div className="px-4 py-2 border-b border-stone-100">
+                      <div className="px-4 py-2.5 border-b border-stone-100">
                         <p className="font-medium text-stone-900 truncate">
                           {profile?.full_name || 'Customer'}
                         </p>
@@ -372,30 +341,81 @@ export function Header() {
           </div>
         </div>
 
-        {/* Mobile Search Bar */}
-        <div className="md:hidden pb-3">
-          <form onSubmit={handleSearchSubmit} className="relative">
-            <Search className="w-4 h-4 text-stone-400 absolute left-3 top-2.5" />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search kurtas, sarees, jewellery..."
-              className="w-full pl-9 pr-3 py-2 bg-stone-50 border border-stone-200 rounded-full text-sm focus:outline-none focus:bg-white focus:border-accent"
-            />
-          </form>
-        </div>
+        {/* Expandable Search Bar */}
+        {searchOpen && (
+          <div ref={searchRef} className="pb-3.5 pt-1 border-t border-stone-200/70">
+            <form onSubmit={handleSearchSubmit} className="relative max-w-xl mx-auto">
+              <Search className="w-4 h-4 text-stone-400 absolute left-3.5 top-2.5" />
+              <input
+                type="search"
+                autoFocus
+                value={searchQuery}
+                onFocus={() => setShowSuggestions(true)}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setShowSuggestions(true);
+                }}
+                placeholder="Search kurtas, sarees, jewellery, dupattas..."
+                aria-label="Search products"
+                className="w-full pl-10 pr-24 py-2 bg-white border border-stone-300 rounded-lg text-sm focus:outline-none focus:border-accent"
+              />
+              <button
+                type="submit"
+                className="absolute right-1.5 top-1 bottom-1 px-3.5 bg-accent hover:bg-accent-hover text-white text-xs font-medium rounded-md transition"
+              >
+                Search
+              </button>
+
+              {showSuggestions && suggestions.length > 0 && (
+                <div className="absolute left-0 right-0 mt-1.5 bg-white border border-stone-200 rounded-xl shadow-lg overflow-hidden z-50">
+                  {suggestions.map((p) => {
+                    const img =
+                      p.product_images?.find((i) => i.is_primary)?.url ||
+                      p.product_images?.[0]?.url ||
+                      '';
+                    return (
+                      <Link
+                        key={p.id}
+                        to={`/product/${p.slug}`}
+                        onClick={() => {
+                          setShowSuggestions(false);
+                          setSearchOpen(false);
+                        }}
+                        className="flex items-center gap-3 p-2.5 hover:bg-[#FAF8F5] transition"
+                      >
+                        {img && (
+                          <img
+                            src={img}
+                            alt={p.name}
+                            referrerPolicy="no-referrer"
+                            className="w-10 h-10 object-cover rounded"
+                          />
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-medium text-stone-900 truncate">{p.name}</p>
+                          <p className="text-xs text-accent font-semibold tabular-nums">
+                            {formatINR(p.sale_price ?? p.price)}
+                          </p>
+                        </div>
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
+            </form>
+          </div>
+        )}
       </div>
 
       {/* Mobile Navigation Drawer */}
       {mobileMenuOpen && (
-        <div className="lg:hidden border-t border-stone-200 bg-white px-4 py-4 space-y-3">
+        <div className="lg:hidden border-t border-stone-200 bg-white px-4 py-4 space-y-2.5">
           <Link
             to="/shop"
             onClick={() => setMobileMenuOpen(false)}
             className="block py-2 font-medium text-stone-900 border-b border-stone-100"
           >
-            All Products
+            All Collections
           </Link>
           {topCategories.map((cat) => (
             <Link
@@ -412,7 +432,14 @@ export function Header() {
             onClick={() => setMobileMenuOpen(false)}
             className="block py-2 font-semibold text-accent"
           >
-            On Sale
+            Festive Sale
+          </Link>
+          <Link
+            to="/contact"
+            onClick={() => setMobileMenuOpen(false)}
+            className="block py-2 text-stone-600 border-t border-stone-100 pt-2.5"
+          >
+            Contact &amp; WhatsApp
           </Link>
         </div>
       )}

@@ -97,6 +97,32 @@ ALTER TABLE public.stock_notifications ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.admin_activity_log ENABLE ROW LEVEL SECURITY;
 
 -- ============================================================================
+-- TABLE & SCHEMA GRANTS FOR SUPABASE API ROLES
+-- ============================================================================
+GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
+
+GRANT SELECT ON
+  public.categories,
+  public.products,
+  public.product_images,
+  public.product_variants,
+  public.banners,
+  public.site_settings,
+  public.static_pages,
+  public.serviceable_pincodes,
+  public.reviews
+TO anon;
+
+GRANT INSERT ON
+  public.contact_messages,
+  public.newsletter_subscribers,
+  public.stock_notifications
+TO anon;
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO authenticated;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO anon, authenticated;
+
+-- ============================================================================
 -- 1. PROFILES
 -- ============================================================================
 CREATE POLICY "Users can view own profile"

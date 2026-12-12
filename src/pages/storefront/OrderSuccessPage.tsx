@@ -15,18 +15,18 @@ export function OrderSuccessPage() {
   return (
     <div className="min-h-[75vh] flex items-center justify-center px-4 py-12">
       <SEO title={`Order ${orderNumber} Confirmed`} />
-      <div className="max-w-lg w-full border border-stone-200 rounded-2xl p-8 text-center shadow-sm">
+      <div className="max-w-lg w-full bg-white border border-stone-200/90 rounded-2xl p-8 text-center shadow-sm">
         <div className="w-16 h-16 bg-emerald-50 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-5">
           <CheckCircle2 className="w-9 h-9" />
         </div>
-        <h1 className="font-serif text-2xl sm:text-3xl font-bold text-stone-900">
+        <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-stone-900">
           Thank You for Your Order!
         </h1>
         <p className="text-sm text-stone-600 mt-2">
           Your Cash on Delivery order has been placed successfully.
         </p>
 
-        <div className="mt-6 bg-stone-50 border border-stone-200 rounded-xl p-5 text-left space-y-2 text-sm">
+        <div className="mt-6 bg-[#FAF8F5] border border-stone-200 rounded-xl p-5 text-left space-y-2 text-sm tabular-nums">
           <div className="flex justify-between">
             <span className="text-stone-500">Order Number</span>
             <span className="font-bold text-stone-900">{orderNumber}</span>

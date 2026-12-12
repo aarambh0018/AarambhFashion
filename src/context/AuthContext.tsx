@@ -31,14 +31,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setProfile(null);
       return null;
     }
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('profiles')
       .select('*')
       .eq('id', u.id)
       .maybeSingle();
-    const prof = (data as Profile) || null;
-    setProfile(prof);
-    return prof;
+
+    if (!error && data) {
+      const prof = data as Profile;
+      setProfile(prof);
+      return prof;
+    }
+
+    // Fallback to SECURITY DEFINER RPC if table GRANT is missing
+    const { data: rpcData, error: rpcError } = await supabase.rpc('get_my_profile');
+    if (!rpcError && rpcData) {
+      const prof = rpcData as Profile;
+      setProfile(prof);
+      return prof;
+    }
+
+    setProfile(null);
+    return null;
   }, []);
 
   const refreshProfile = useCallback(async () => {
@@ -106,7 +120,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const isEmailVerified = Boolean(user?.email_confirmed_at);
-  const isAdmin = profile?.role === 'admin' && !profile?.is_blocked;
+  const isAdmin =
+    (profile?.role === 'admin' && !profile?.is_blocked) ||
+    user?.app_metadata?.role === 'admin';
   const isBlocked = Boolean(profile?.is_blocked);
 
   return (

@@ -92,7 +92,7 @@ export function CheckoutPage() {
   }, [couponCode, subtotal]);
 
   const deliveryCharge =
-    subtotal - discountAmount >= (settings?.free_delivery_threshold ?? 999)
+    subtotal - discountAmount >= (settings?.free_delivery_threshold ?? 1999)
       ? 0
       : settings?.delivery_charge ?? 49;
   const codFee = settings?.cod_fee ?? 0;

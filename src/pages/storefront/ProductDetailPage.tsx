@@ -11,19 +11,24 @@ import {
   Bell,
   CheckCircle2,
   X,
+  MessageCircle,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
 import { useCartStore } from '../../store/cartStore';
+import { useSiteSettings } from '../../hooks/useStoreData';
 import { formatINR, getDiscountPercent, INDIAN_PIN_REGEX, formatDateIN } from '../../lib/constants';
 import { Product, Review, ServiceablePincode } from '../../types/database';
 import { ProductCard } from '../../components/product/ProductCard';
 import { SEO } from '../../components/common/SEO';
 
+const FALLBACK_PDP_IMAGE = '/src/assets/images/women_chanderi_kurta_1797072219801.jpg';
+
 export function ProductDetailPage() {
   const { slug } = useParams<{ slug: string }>();
   const { user, isEmailVerified } = useAuth();
+  const { data: settings } = useSiteSettings();
   const {
     addItem,
     toggleWishlist,
@@ -40,7 +45,6 @@ export function ProductDetailPage() {
   const [zoomed, setZoomed] = useState(false);
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
 
-  // PIN code check
   const [pinInput, setPinInput] = useState('');
   const [pinResult, setPinResult] = useState<{
     checked: boolean;
@@ -48,11 +52,9 @@ export function ProductDetailPage() {
     message: string;
   } | null>(null);
 
-  // Notify Me
   const [notifyEmail, setNotifyEmail] = useState(user?.email || '');
   const [notifying, setNotifying] = useState(false);
 
-  // Review form
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewTitle, setReviewTitle] = useState('');
   const [reviewComment, setReviewComment] = useState('');
@@ -131,7 +133,7 @@ export function ProductDetailPage() {
       return [
         {
           id: 'fallback',
-          url: 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=900&q=80',
+          url: FALLBACK_PDP_IMAGE,
           alt_text: product?.name || 'Product',
         },
       ];
@@ -150,7 +152,7 @@ export function ProductDetailPage() {
   if (isLoading) {
     return (
       <div className="max-w-7xl mx-auto px-4 py-12 animate-pulse grid grid-cols-1 md:grid-cols-2 gap-10">
-        <div className="aspect-[3/4] bg-stone-200 rounded-xl" />
+        <div className="aspect-[3/4] bg-[#F3EEE7] rounded-xl" />
         <div className="space-y-4">
           <div className="h-6 w-1/3 bg-stone-200 rounded" />
           <div className="h-8 w-2/3 bg-stone-200 rounded" />
@@ -163,14 +165,20 @@ export function ProductDetailPage() {
   if (!product) {
     return (
       <div className="max-w-2xl mx-auto py-20 text-center px-4">
-        <h1 className="font-serif text-2xl font-bold">Product Not Found</h1>
-        <p className="text-stone-500 mt-2">This product may have been removed or is unavailable.</p>
-        <Link to="/shop" className="inline-block mt-6 px-6 py-2.5 bg-accent text-white rounded-lg">
-          Back to Shop
+        <h1 className="font-serif text-2xl font-semibold">Product Not Found</h1>
+        <p className="text-stone-500 mt-2">This piece may have been removed or is currently unavailable.</p>
+        <Link to="/shop" className="inline-block mt-6 px-6 py-2.5 bg-accent text-white rounded-lg text-sm font-medium">
+          Back to Collections
         </Link>
       </div>
     );
   }
+
+  const freeThreshold = settings?.free_delivery_threshold ?? 1999;
+  const whatsappDigits = (settings?.whatsapp_number || '919408682274').replace(/\D/g, '');
+  const whatsappProductUrl = `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(
+    `Hi Aarambh Fashion! I have a question about "${product.name}".`
+  )}`;
 
   const effectivePrice = activeVariant?.price_override ?? product.sale_price ?? product.price;
   const discount = getDiscountPercent(product.price, effectivePrice < product.price ? effectivePrice : null);
@@ -278,7 +286,7 @@ export function ProductDetailPage() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
       <SEO title={product.seo_title || product.name} description={product.seo_description || product.description} />
 
       {/* Breadcrumb */}
@@ -298,16 +306,17 @@ export function ProductDetailPage() {
         <span className="text-stone-900 truncate">{product.name}</span>
       </nav>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-14">
         {/* Image Gallery */}
         <div className="space-y-4">
           <div
             onClick={() => setZoomed(!zoomed)}
-            className="relative aspect-[3/4] bg-stone-100 rounded-xl overflow-hidden cursor-zoom-in border border-stone-200"
+            className="relative aspect-[3/4] bg-[#F3EEE7] rounded-2xl overflow-hidden cursor-zoom-in border border-stone-200/80"
           >
             <img
               src={images[selectedImage]?.url}
               alt={images[selectedImage]?.alt_text || product.name}
+              referrerPolicy="no-referrer"
               className={`w-full h-full object-cover transition duration-300 ${
                 zoomed ? 'scale-150' : 'scale-100'
               }`}
@@ -324,41 +333,42 @@ export function ProductDetailPage() {
                     idx === selectedImage ? 'border-accent' : 'border-stone-200'
                   }`}
                 >
-                  <img src={img.url} alt="" className="w-full h-full object-cover" />
+                  <img src={img.url} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
                 </button>
               ))}
             </div>
           )}
         </div>
 
-        {/* Details */}
-        <div>
-          <p className="text-xs uppercase tracking-widest text-stone-500 font-medium">
+        {/* Contiguous Purchase Module */}
+        <div className="bg-white border border-stone-200/80 rounded-2xl p-6 sm:p-8 h-fit">
+          <p className="text-xs uppercase tracking-[0.2em] text-stone-500 font-medium">
             {product.brand}
           </p>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-stone-900 mt-1">
+          <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-stone-900 mt-1.5">
             {product.name}
           </h1>
 
           {product.review_count > 0 && (
-            <div className="flex items-center gap-2 mt-2">
-              <div className="flex items-center gap-1 bg-emerald-50 text-emerald-800 px-2 py-0.5 rounded text-xs font-semibold">
+            <div className="flex items-center gap-2 mt-2.5 text-xs text-stone-600 tabular-nums">
+              <div className="flex items-center gap-1 font-semibold text-stone-900">
+                <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
                 <span>{Number(product.avg_rating).toFixed(1)}</span>
-                <Star className="w-3.5 h-3.5 fill-emerald-600 text-emerald-600" />
               </div>
-              <span className="text-xs text-stone-500">({product.review_count} verified reviews)</span>
+              <span aria-hidden="true">·</span>
+              <span>{product.review_count} verified reviews</span>
             </div>
           )}
 
           {/* Price */}
-          <div className="flex items-baseline gap-3 mt-4">
+          <div className="flex items-baseline gap-3 mt-5 tabular-nums">
             <span className="text-2xl font-bold text-stone-900">{formatINR(effectivePrice)}</span>
             {effectivePrice < product.price && (
               <>
                 <span className="text-base text-stone-400 line-through">
                   {formatINR(product.price)}
                 </span>
-                <span className="text-sm font-semibold text-accent">({discount}% OFF)</span>
+                <span className="text-sm font-semibold text-accent">Save {discount}%</span>
               </>
             )}
           </div>
@@ -429,7 +439,7 @@ export function ProductDetailPage() {
               <p className="text-xs font-medium text-emerald-700">In Stock &amp; Ready to Ship</p>
             )}
             {stock > 0 && stock <= 5 && (
-              <p className="text-xs font-semibold text-amber-700">Only {stock} left in stock!</p>
+              <p className="text-xs font-semibold text-amber-700 tabular-nums">Only {stock} left in stock</p>
             )}
             {stock <= 0 && (
               <p className="text-xs font-semibold text-red-600">Currently Out of Stock</p>
@@ -447,7 +457,7 @@ export function ProductDetailPage() {
                 >
                   -
                 </button>
-                <span className="px-4 text-sm font-medium">{quantity}</span>
+                <span className="px-4 text-sm font-medium tabular-nums">{quantity}</span>
                 <button
                   type="button"
                   onClick={() => setQuantity((q) => Math.min(stock, Math.min(20, q + 1)))}
@@ -462,7 +472,7 @@ export function ProductDetailPage() {
                 onClick={handleAddToCart}
                 className="flex-1 inline-flex items-center justify-center gap-2 bg-accent hover:bg-accent-hover text-white font-medium py-3 px-6 rounded-lg transition"
               >
-                <ShoppingBag className="w-4 h-4" /> Add to Cart
+                <ShoppingBag className="w-4 h-4" /> Add to Bag
               </button>
 
               <button
@@ -479,7 +489,7 @@ export function ProductDetailPage() {
               </button>
             </div>
           ) : (
-            <form onSubmit={handleNotifyMe} className="mt-6 p-4 bg-stone-50 border border-stone-200 rounded-xl">
+            <form onSubmit={handleNotifyMe} className="mt-6 p-4 bg-[#FAF8F5] border border-stone-200 rounded-xl">
               <p className="text-xs font-medium text-stone-800 flex items-center gap-1.5 mb-2">
                 <Bell className="w-4 h-4 text-accent" /> Notify me when available
               </p>
@@ -503,6 +513,18 @@ export function ProductDetailPage() {
             </form>
           )}
 
+          {/* WhatsApp Me Inquiry */}
+          <div className="mt-4">
+            <a
+              href={whatsappProductUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 text-xs font-medium text-[#1B5E3A] hover:underline"
+            >
+              <MessageCircle className="w-4 h-4" /> WhatsApp Me for sizing or styling questions
+            </a>
+          </div>
+
           {/* Pincode Serviceability */}
           <div className="mt-6 pt-6 border-t border-stone-200">
             <p className="text-sm font-medium text-stone-900 mb-2">Check Delivery &amp; COD</p>
@@ -513,7 +535,7 @@ export function ProductDetailPage() {
                 value={pinInput}
                 onChange={(e) => setPinInput(e.target.value.replace(/\D/g, ''))}
                 placeholder="Enter 6-digit PIN code"
-                className="flex-1 px-3 py-2 border border-stone-300 rounded-lg text-sm"
+                className="flex-1 px-3 py-2 bg-[#FAF8F5] border border-stone-300 rounded-lg text-sm"
               />
               <button
                 type="submit"
@@ -537,7 +559,7 @@ export function ProductDetailPage() {
               <p className="leading-relaxed">{product.description}</p>
             </div>
             {(product.fabric || product.care_instructions) && (
-              <div className="grid grid-cols-2 gap-4 bg-stone-50 p-4 rounded-xl text-xs">
+              <div className="grid grid-cols-2 gap-4 bg-[#FAF8F5] p-4 rounded-xl text-xs">
                 {product.fabric && (
                   <div>
                     <span className="text-stone-500 block">Fabric / Material</span>
@@ -552,9 +574,9 @@ export function ProductDetailPage() {
                 )}
               </div>
             )}
-            <div className="grid grid-cols-2 gap-3 text-xs text-stone-600 pt-2">
+            <div className="grid grid-cols-2 gap-3 text-xs text-stone-600 pt-2 tabular-nums">
               <div className="flex items-center gap-2">
-                <Truck className="w-4 h-4 text-accent" /> Free delivery above ₹999
+                <Truck className="w-4 h-4 text-accent" /> Free delivery above {formatINR(freeThreshold)}
               </div>
               <div className="flex items-center gap-2">
                 <RefreshCw className="w-4 h-4 text-accent" /> 7-day easy returns
@@ -565,22 +587,22 @@ export function ProductDetailPage() {
       </div>
 
       {/* Reviews Section */}
-      <section className="mt-16 pt-10 border-t border-stone-200">
-        <h2 className="font-serif text-2xl font-bold text-stone-900 mb-6">Customer Reviews</h2>
+      <section className="mt-16 pt-10 border-t border-stone-200/80">
+        <h2 className="font-serif text-2xl font-semibold text-stone-900 mb-6">Customer Reviews</h2>
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 space-y-4">
             {reviews.length === 0 ? (
-              <p className="text-sm text-stone-500">No reviews yet. Be the first verified buyer to review!</p>
+              <p className="text-sm text-stone-500">No reviews yet. Be the first verified buyer to review.</p>
             ) : (
               reviews.map((r) => (
-                <div key={r.id} className="p-5 border border-stone-200 rounded-xl">
+                <div key={r.id} className="p-5 bg-white border border-stone-200/80 rounded-xl">
                   <div className="flex items-center justify-between">
                     <div className="flex gap-1">
                       {[1, 2, 3, 4, 5].map((s) => (
                         <Star
                           key={s}
                           className={`w-4 h-4 ${
-                            s <= r.rating ? 'fill-amber-400 text-amber-400' : 'text-stone-200'
+                            s <= r.rating ? 'fill-amber-500 text-amber-500' : 'text-stone-200'
                           }`}
                         />
                       ))}
@@ -590,14 +612,14 @@ export function ProductDetailPage() {
                   {r.title && <h4 className="font-semibold text-sm mt-2">{r.title}</h4>}
                   <p className="text-sm text-stone-700 mt-1">{r.comment}</p>
                   <p className="text-xs text-stone-500 mt-2">
-                    {r.profile?.full_name || 'Verified Buyer'} • Verified Purchase
+                    {r.profile?.full_name || 'Verified Buyer'} · Verified Purchase
                   </p>
                 </div>
               ))
             )}
           </div>
 
-          <form onSubmit={handleReviewSubmit} className="p-5 border border-stone-200 rounded-xl h-fit space-y-3">
+          <form onSubmit={handleReviewSubmit} className="p-6 bg-white border border-stone-200/80 rounded-xl h-fit space-y-3">
             <h3 className="font-semibold text-sm text-stone-900">Write a Review</h3>
             <p className="text-xs text-stone-500">Available for verified buyers after delivery.</p>
             <div className="flex gap-1">
@@ -610,7 +632,7 @@ export function ProductDetailPage() {
                 >
                   <Star
                     className={`w-5 h-5 ${
-                      s <= reviewRating ? 'fill-amber-400 text-amber-400' : 'text-stone-300'
+                      s <= reviewRating ? 'fill-amber-500 text-amber-500' : 'text-stone-300'
                     }`}
                   />
                 </button>
@@ -621,7 +643,7 @@ export function ProductDetailPage() {
               value={reviewTitle}
               onChange={(e) => setReviewTitle(e.target.value)}
               placeholder="Review title"
-              className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm"
+              className="w-full px-3 py-2 bg-[#FAF8F5] border border-stone-300 rounded-lg text-sm"
             />
             <textarea
               required
@@ -629,12 +651,12 @@ export function ProductDetailPage() {
               value={reviewComment}
               onChange={(e) => setReviewComment(e.target.value)}
               placeholder="Share your experience with fabric & fit..."
-              className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm"
+              className="w-full px-3 py-2 bg-[#FAF8F5] border border-stone-300 rounded-lg text-sm"
             />
             <button
               type="submit"
               disabled={submittingReview}
-              className="w-full bg-stone-900 text-white py-2 rounded-lg text-sm font-medium"
+              className="w-full bg-stone-900 hover:bg-stone-800 text-white py-2.5 rounded-lg text-sm font-medium transition"
             >
               {submittingReview ? 'Submitting...' : 'Submit Review'}
             </button>
@@ -642,11 +664,10 @@ export function ProductDetailPage() {
         </div>
       </section>
 
-      {/* Related Products */}
       {relatedProducts.length > 0 && (
         <section className="mt-16">
-          <h2 className="font-serif text-2xl font-bold text-stone-900 mb-6">You May Also Like</h2>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
+          <h2 className="font-serif text-2xl font-semibold text-stone-900 mb-6">You May Also Like</h2>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-5 sm:gap-6">
             {relatedProducts.map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}
@@ -654,11 +675,10 @@ export function ProductDetailPage() {
         </section>
       )}
 
-      {/* Recently Viewed */}
       {recentlyViewed.length > 0 && (
         <section className="mt-16">
-          <h2 className="font-serif text-2xl font-bold text-stone-900 mb-6">Recently Viewed</h2>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
+          <h2 className="font-serif text-2xl font-semibold text-stone-900 mb-6">Recently Viewed</h2>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-5 sm:gap-6">
             {recentlyViewed.map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}
@@ -666,21 +686,20 @@ export function ProductDetailPage() {
         </section>
       )}
 
-      {/* Size Guide Modal */}
       {sizeGuideOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl max-w-lg w-full p-6">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-6 border border-stone-200">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="font-serif text-xl font-bold">Apparel Size Guide (Inches)</h3>
+              <h3 className="font-serif text-xl font-semibold">Women&apos;s Apparel Size Guide (Inches)</h3>
               <button type="button" onClick={() => setSizeGuideOpen(false)}>
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <table className="w-full text-sm text-left border-collapse">
+            <table className="w-full text-sm text-left border-collapse tabular-nums">
               <thead>
                 <tr className="border-b border-stone-200 text-stone-500">
                   <th className="py-2">Size</th>
-                  <th className="py-2">Bust / Chest</th>
+                  <th className="py-2">Bust</th>
                   <th className="py-2">Waist</th>
                   <th className="py-2">Hip</th>
                 </tr>

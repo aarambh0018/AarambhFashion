@@ -28,7 +28,7 @@ export function CartPage() {
   }, 0);
 
   const discount = appliedCoupon?.discount ?? 0;
-  const freeThreshold = settings?.free_delivery_threshold ?? 999;
+  const freeThreshold = settings?.free_delivery_threshold ?? 1999;
   const deliveryCharge =
     items.length === 0 ? 0 : subtotal - discount >= freeThreshold ? 0 : settings?.delivery_charge ?? 49;
   const total = Math.max(0, subtotal - discount + deliveryCharge);

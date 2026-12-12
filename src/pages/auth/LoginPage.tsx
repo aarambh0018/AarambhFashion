@@ -52,12 +52,12 @@ export function LoginPage() {
   };
 
   return (
-    <div className="min-h-[75vh] flex items-center justify-center px-4 py-12 bg-white">
+    <div className="min-h-[75vh] flex items-center justify-center px-4 py-12 bg-[#FAF8F5]">
       <SEO title="Sign In" description="Sign in to your Aarambh Fashion account." />
-      <div className="w-full max-w-md border border-stone-200 rounded-xl p-8 shadow-sm">
+      <div className="w-full max-w-md bg-white border border-stone-200/90 rounded-2xl p-8 sm:p-10 shadow-sm">
         <div className="text-center mb-8">
-          <h1 className="font-serif text-2xl font-semibold text-stone-900">Welcome Back</h1>
-          <p className="text-sm text-stone-500 mt-1">Sign in to your Aarambh Fashion account</p>
+          <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-stone-900">Welcome Back</h1>
+          <p className="text-sm text-stone-500 mt-1.5">Sign in to your Aarambh Fashion account</p>
         </div>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
