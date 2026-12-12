@@ -92,6 +92,7 @@ DECLARE
   v_address public.addresses%ROWTYPE;
   v_settings public.site_settings%ROWTYPE;
   v_item RECORD;
+  v_variant public.product_variants%ROWTYPE;
   v_unit_price numeric(10, 2);
   v_line_total numeric(10, 2);
   v_subtotal numeric(10, 2) := 0;
@@ -161,21 +162,12 @@ BEGIN
       p.name AS product_name,
       p.price AS product_price,
       p.sale_price AS product_sale_price,
-      p.is_active AS product_active,
-      pv.size AS variant_size,
-      pv.color AS variant_color,
-      pv.stock AS variant_stock,
-      pv.price_override AS variant_price_override,
-      COALESCE(
-        (SELECT url FROM public.product_images pi WHERE pi.product_id = p.id ORDER BY pi.is_primary DESC, pi.display_order ASC LIMIT 1),
-        ''
-      ) AS product_image
+      p.is_active AS product_active
     FROM public.cart_items ci
     JOIN public.products p ON p.id = ci.product_id
-    LEFT JOIN public.product_variants pv ON pv.id = ci.variant_id
     WHERE ci.cart_id = v_cart_id
     ORDER BY ci.product_id, ci.variant_id
-    FOR UPDATE OF p, pv
+    FOR UPDATE OF p
   LOOP
     v_item_count := v_item_count + 1;
 
@@ -187,15 +179,24 @@ BEGIN
       RAISE EXCEPTION 'Please select a valid size/color variant for "%".', v_item.product_name;
     END IF;
 
-    IF v_item.variant_stock < v_item.quantity THEN
-      IF v_item.variant_stock = 0 THEN
-        RAISE EXCEPTION '"%" (% / %) is out of stock.', v_item.product_name, v_item.variant_size, v_item.variant_color;
+    SELECT * INTO v_variant
+    FROM public.product_variants
+    WHERE id = v_item.variant_id
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'Selected variant for "%" is no longer available.', v_item.product_name;
+    END IF;
+
+    IF v_variant.stock < v_item.quantity THEN
+      IF v_variant.stock = 0 THEN
+        RAISE EXCEPTION '"%" (% / %) is out of stock.', v_item.product_name, v_variant.size, v_variant.color;
       ELSE
-        RAISE EXCEPTION 'Only % left for "%" (% / %).', v_item.variant_stock, v_item.product_name, v_item.variant_size, v_item.variant_color;
+        RAISE EXCEPTION 'Only % left for "%" (% / %).', v_variant.stock, v_item.product_name, v_variant.size, v_variant.color;
       END IF;
     END IF;
 
-    v_unit_price := COALESCE(v_item.variant_price_override, v_item.product_sale_price, v_item.product_price);
+    v_unit_price := COALESCE(v_variant.price_override, v_item.product_sale_price, v_item.product_price);
     v_line_total := v_unit_price * v_item.quantity;
     v_subtotal := v_subtotal + v_line_total;
   END LOOP;

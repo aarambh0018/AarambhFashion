@@ -163,3 +163,226 @@ CREATE POLICY "Verified users can update own cart items"
     AND EXISTS (SELECT 1 FROM public.carts c WHERE c.id = cart_id AND c.user_id = auth.uid())
   );
 
+-- 7. Fix place_cod_order RPC (avoid FOR UPDATE on nullable side of LEFT JOIN)
+CREATE OR REPLACE FUNCTION public.place_cod_order(
+  p_address_id uuid,
+  p_coupon_code text DEFAULT NULL,
+  p_notes text DEFAULT ''
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_user_id uuid := auth.uid();
+  v_cart_id uuid;
+  v_address public.addresses%ROWTYPE;
+  v_settings public.site_settings%ROWTYPE;
+  v_item RECORD;
+  v_variant public.product_variants%ROWTYPE;
+  v_unit_price numeric(10, 2);
+  v_line_total numeric(10, 2);
+  v_subtotal numeric(10, 2) := 0;
+  v_discount numeric(10, 2) := 0;
+  v_delivery numeric(10, 2) := 0;
+  v_cod_fee numeric(10, 2) := 0;
+  v_total numeric(10, 2) := 0;
+  v_coupon_res jsonb;
+  v_coupon_id uuid;
+  v_applied_code text := NULL;
+  v_order_id uuid;
+  v_order_number text;
+  v_estimated_delivery text := '4-6 business days';
+  v_pincode_rec public.serviceable_pincodes%ROWTYPE;
+  v_item_count int := 0;
+BEGIN
+  IF v_user_id IS NULL THEN
+    RAISE EXCEPTION 'Authentication required.';
+  END IF;
+
+  IF NOT public.is_email_verified() THEN
+    RAISE EXCEPTION 'Please verify your email address before placing an order.';
+  END IF;
+
+  IF NOT public.is_not_blocked() THEN
+    RAISE EXCEPTION 'Your account has been restricted. Please contact support.';
+  END IF;
+
+  SELECT * INTO v_address
+  FROM public.addresses
+  WHERE id = p_address_id AND user_id = v_user_id;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Selected delivery address not found.';
+  END IF;
+
+  SELECT * INTO v_pincode_rec
+  FROM public.serviceable_pincodes
+  WHERE pin_code = v_address.pin_code;
+
+  IF FOUND THEN
+    IF NOT v_pincode_rec.is_active OR NOT v_pincode_rec.cod_available THEN
+      RAISE EXCEPTION 'Cash on Delivery is currently unavailable for PIN code %.', v_address.pin_code;
+    END IF;
+    v_estimated_delivery := v_pincode_rec.estimated_days;
+  END IF;
+
+  SELECT id INTO v_cart_id
+  FROM public.carts
+  WHERE user_id = v_user_id;
+
+  IF v_cart_id IS NULL THEN
+    RAISE EXCEPTION 'Your cart is empty.';
+  END IF;
+
+  FOR v_item IN
+    SELECT
+      ci.id AS cart_item_id,
+      ci.product_id,
+      ci.variant_id,
+      ci.quantity,
+      p.name AS product_name,
+      p.price AS product_price,
+      p.sale_price AS product_sale_price,
+      p.is_active AS product_active
+    FROM public.cart_items ci
+    JOIN public.products p ON p.id = ci.product_id
+    WHERE ci.cart_id = v_cart_id
+    ORDER BY ci.product_id, ci.variant_id
+    FOR UPDATE OF p
+  LOOP
+    v_item_count := v_item_count + 1;
+
+    IF NOT v_item.product_active THEN
+      RAISE EXCEPTION 'Product "%" is no longer available.', v_item.product_name;
+    END IF;
+
+    IF v_item.variant_id IS NULL THEN
+      RAISE EXCEPTION 'Please select a valid size/color variant for "%".', v_item.product_name;
+    END IF;
+
+    SELECT * INTO v_variant
+    FROM public.product_variants
+    WHERE id = v_item.variant_id
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'Selected variant for "%" is no longer available.', v_item.product_name;
+    END IF;
+
+    IF v_variant.stock < v_item.quantity THEN
+      IF v_variant.stock = 0 THEN
+        RAISE EXCEPTION '"%" (% / %) is out of stock.', v_item.product_name, v_variant.size, v_variant.color;
+      ELSE
+        RAISE EXCEPTION 'Only % left for "%" (% / %).', v_variant.stock, v_item.product_name, v_variant.size, v_variant.color;
+      END IF;
+    END IF;
+
+    v_unit_price := COALESCE(v_variant.price_override, v_item.product_sale_price, v_item.product_price);
+    v_line_total := v_unit_price * v_item.quantity;
+    v_subtotal := v_subtotal + v_line_total;
+  END LOOP;
+
+  IF v_item_count = 0 THEN
+    RAISE EXCEPTION 'Your cart is empty.';
+  END IF;
+
+  IF p_coupon_code IS NOT NULL AND trim(p_coupon_code) <> '' THEN
+    v_coupon_res := public.validate_coupon(p_coupon_code, v_subtotal);
+    IF NOT (v_coupon_res ->> 'valid')::boolean THEN
+      RAISE EXCEPTION '%', v_coupon_res ->> 'message';
+    END IF;
+    v_discount := (v_coupon_res ->> 'discount_amount')::numeric;
+    v_coupon_id := (v_coupon_res ->> 'coupon_id')::uuid;
+    v_applied_code := v_coupon_res ->> 'code';
+  END IF;
+
+  SELECT * INTO v_settings FROM public.site_settings WHERE id = 1;
+  IF (v_subtotal - v_discount) >= COALESCE(v_settings.free_delivery_threshold, 1999) THEN
+    v_delivery := 0;
+  ELSE
+    v_delivery := COALESCE(v_settings.delivery_charge, 49);
+  END IF;
+  v_cod_fee := COALESCE(v_settings.cod_fee, 0);
+  v_total := GREATEST(0, (v_subtotal - v_discount) + v_delivery + v_cod_fee);
+
+  v_order_number := format(
+    'AF-%s-%s',
+    to_char(now(), 'YYYY'),
+    lpad(nextval('public.order_number_seq')::text, 6, '0')
+  );
+
+  INSERT INTO public.orders (
+    order_number, user_id, status, payment_method, payment_status,
+    subtotal, discount_amount, delivery_charge, cod_fee, total_amount,
+    coupon_code, shipping_address, notes, estimated_delivery
+  )
+  VALUES (
+    v_order_number, v_user_id, 'Pending', 'COD', 'COD – Pending',
+    v_subtotal, v_discount, v_delivery, v_cod_fee, v_total, v_applied_code,
+    jsonb_build_object(
+      'full_name', v_address.full_name,
+      'phone', v_address.phone,
+      'address_line1', v_address.address_line1,
+      'address_line2', v_address.address_line2,
+      'landmark', v_address.landmark,
+      'city', v_address.city,
+      'state', v_address.state,
+      'pin_code', v_address.pin_code,
+      'address_type', v_address.address_type
+    ),
+    COALESCE(p_notes, ''),
+    v_estimated_delivery
+  )
+  RETURNING id INTO v_order_id;
+
+  FOR v_item IN
+    SELECT
+      ci.product_id, ci.variant_id, ci.quantity,
+      p.name AS product_name, p.price AS product_price, p.sale_price AS product_sale_price,
+      pv.size AS variant_size, pv.color AS variant_color, pv.price_override AS variant_price_override,
+      COALESCE(
+        (SELECT url FROM public.product_images pi WHERE pi.product_id = p.id ORDER BY pi.is_primary DESC, pi.display_order ASC LIMIT 1),
+        ''
+      ) AS product_image
+    FROM public.cart_items ci
+    JOIN public.products p ON p.id = ci.product_id
+    JOIN public.product_variants pv ON pv.id = ci.variant_id
+    WHERE ci.cart_id = v_cart_id
+  LOOP
+    v_unit_price := COALESCE(v_item.variant_price_override, v_item.product_sale_price, v_item.product_price);
+    v_line_total := v_unit_price * v_item.quantity;
+
+    INSERT INTO public.order_items (
+      order_id, product_id, variant_id, product_name, product_image,
+      size, color, quantity, unit_price, total_price
+    ) VALUES (
+      v_order_id, v_item.product_id, v_item.variant_id, v_item.product_name, v_item.product_image,
+      v_item.variant_size, v_item.variant_color, v_item.quantity, v_unit_price, v_line_total
+    );
+
+    UPDATE public.product_variants SET stock = stock - v_item.quantity WHERE id = v_item.variant_id;
+    UPDATE public.products SET sold_count = sold_count + v_item.quantity WHERE id = v_item.product_id;
+  END LOOP;
+
+  INSERT INTO public.order_status_history (order_id, status, note, changed_by)
+  VALUES (v_order_id, 'Pending', 'Order placed via Cash on Delivery.', v_user_id);
+
+  IF v_coupon_id IS NOT NULL THEN
+    INSERT INTO public.coupon_usages (coupon_id, user_id, order_id)
+    VALUES (v_coupon_id, v_user_id, v_order_id);
+    UPDATE public.coupons SET used_count = used_count + 1 WHERE id = v_coupon_id;
+  END IF;
+
+  DELETE FROM public.cart_items WHERE cart_id = v_cart_id;
+
+  RETURN jsonb_build_object(
+    'order_id', v_order_id,
+    'order_number', v_order_number,
+    'total_amount', v_total,
+    'estimated_delivery', v_estimated_delivery
+  );
+END;
+$$;
+
