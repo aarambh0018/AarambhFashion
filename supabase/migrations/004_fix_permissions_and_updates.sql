@@ -84,3 +84,82 @@ UPDATE public.static_pages
 SET
   content = E'## Women''s Apparel Size Chart (in Inches)\n\n| Size | Bust | Waist | Hip |\n| :--- | :--- | :--- | :--- |\n| XS | 34" | 28" | 36" |\n| S | 36" | 30" | 38" |\n| M | 38" | 32" | 40" |\n| L | 40" | 34" | 42" |\n| XL | 42" | 36" | 44" |\n| XXL | 44" | 38" | 46" |\n\n*Tip: If you are between sizes, we recommend sizing up for a comfortable ethnic fit.*'
 WHERE slug = 'size-guide';
+
+-- 6. Fix is_email_verified(), is_not_blocked(), backfill missing profiles, and fix carts/cart_items RLS
+CREATE OR REPLACE FUNCTION public.is_email_verified()
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public, auth
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM auth.users
+    WHERE id = auth.uid()
+      AND email_confirmed_at IS NOT NULL
+  );
+$$;
+
+CREATE OR REPLACE FUNCTION public.is_not_blocked()
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT auth.uid() IS NOT NULL
+    AND NOT EXISTS (
+      SELECT 1
+      FROM public.profiles
+      WHERE id = auth.uid()
+        AND is_blocked = true
+    );
+$$;
+
+GRANT EXECUTE ON FUNCTION public.is_admin() TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.is_email_verified() TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.is_not_blocked() TO anon, authenticated;
+
+INSERT INTO public.profiles (id, email, full_name, phone, role)
+SELECT
+  u.id,
+  COALESCE(u.email, ''),
+  COALESCE(u.raw_user_meta_data ->> 'full_name', ''),
+  COALESCE(u.raw_user_meta_data ->> 'phone', ''),
+  COALESCE(NULLIF(u.raw_app_meta_data ->> 'role', ''), 'customer')
+FROM auth.users u
+WHERE NOT EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = u.id)
+ON CONFLICT (id) DO NOTHING;
+
+DROP POLICY IF EXISTS "Verified users can create own cart" ON public.carts;
+CREATE POLICY "Verified users can create own cart"
+  ON public.carts FOR INSERT
+  WITH CHECK (auth.uid() = user_id AND public.is_not_blocked());
+
+DROP POLICY IF EXISTS "Verified users can update own cart" ON public.carts;
+CREATE POLICY "Verified users can update own cart"
+  ON public.carts FOR UPDATE
+  USING (auth.uid() = user_id AND public.is_not_blocked())
+  WITH CHECK (auth.uid() = user_id AND public.is_not_blocked());
+
+DROP POLICY IF EXISTS "Verified users can insert own cart items" ON public.cart_items;
+CREATE POLICY "Verified users can insert own cart items"
+  ON public.cart_items FOR INSERT
+  WITH CHECK (
+    public.is_not_blocked()
+    AND EXISTS (SELECT 1 FROM public.carts c WHERE c.id = cart_id AND c.user_id = auth.uid())
+  );
+
+DROP POLICY IF EXISTS "Verified users can update own cart items" ON public.cart_items;
+CREATE POLICY "Verified users can update own cart items"
+  ON public.cart_items FOR UPDATE
+  USING (
+    public.is_not_blocked()
+    AND EXISTS (SELECT 1 FROM public.carts c WHERE c.id = cart_id AND c.user_id = auth.uid())
+  )
+  WITH CHECK (
+    public.is_not_blocked()
+    AND EXISTS (SELECT 1 FROM public.carts c WHERE c.id = cart_id AND c.user_id = auth.uid())
+  );
+

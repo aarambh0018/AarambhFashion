@@ -26,8 +26,15 @@ CREATE OR REPLACE FUNCTION public.is_email_verified()
 RETURNS boolean
 LANGUAGE sql
 STABLE
+SECURITY DEFINER
+SET search_path = public, auth
 AS $$
-  SELECT COALESCE((auth.jwt() ->> 'email_confirmed_at'), '') <> '';
+  SELECT EXISTS (
+    SELECT 1
+    FROM auth.users
+    WHERE id = auth.uid()
+      AND email_confirmed_at IS NOT NULL
+  );
 $$;
 
 CREATE OR REPLACE FUNCTION public.is_not_blocked()
@@ -37,13 +44,18 @@ STABLE
 SECURITY DEFINER
 SET search_path = public
 AS $$
-  SELECT EXISTS (
-    SELECT 1
-    FROM public.profiles
-    WHERE id = auth.uid()
-      AND is_blocked = false
-  );
+  SELECT auth.uid() IS NOT NULL
+    AND NOT EXISTS (
+      SELECT 1
+      FROM public.profiles
+      WHERE id = auth.uid()
+        AND is_blocked = true
+    );
 $$;
+
+GRANT EXECUTE ON FUNCTION public.is_admin() TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.is_email_verified() TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.is_not_blocked() TO anon, authenticated;
 
 -- Prevent non-admins from changing their own role or is_blocked status
 CREATE OR REPLACE FUNCTION public.protect_profile_admin_fields()
@@ -195,7 +207,7 @@ CREATE POLICY "Admins can manage product variants"
   WITH CHECK (public.is_admin());
 
 -- ============================================================================
--- 5. CARTS & CART ITEMS (Verified email required for writes)
+-- 5. CARTS & CART ITEMS (Authenticated non-blocked cart owners)
 -- ============================================================================
 CREATE POLICY "Users can view own cart"
   ON public.carts FOR SELECT
@@ -203,12 +215,12 @@ CREATE POLICY "Users can view own cart"
 
 CREATE POLICY "Verified users can create own cart"
   ON public.carts FOR INSERT
-  WITH CHECK (auth.uid() = user_id AND public.is_email_verified() AND public.is_not_blocked());
+  WITH CHECK (auth.uid() = user_id AND public.is_not_blocked());
 
 CREATE POLICY "Verified users can update own cart"
   ON public.carts FOR UPDATE
-  USING (auth.uid() = user_id AND public.is_email_verified() AND public.is_not_blocked())
-  WITH CHECK (auth.uid() = user_id AND public.is_email_verified() AND public.is_not_blocked());
+  USING (auth.uid() = user_id AND public.is_not_blocked())
+  WITH CHECK (auth.uid() = user_id AND public.is_not_blocked());
 
 CREATE POLICY "Users can delete own cart"
   ON public.carts FOR DELETE
@@ -223,21 +235,18 @@ CREATE POLICY "Users can view own cart items"
 CREATE POLICY "Verified users can insert own cart items"
   ON public.cart_items FOR INSERT
   WITH CHECK (
-    public.is_email_verified()
-    AND public.is_not_blocked()
+    public.is_not_blocked()
     AND EXISTS (SELECT 1 FROM public.carts c WHERE c.id = cart_id AND c.user_id = auth.uid())
   );
 
 CREATE POLICY "Verified users can update own cart items"
   ON public.cart_items FOR UPDATE
   USING (
-    public.is_email_verified()
-    AND public.is_not_blocked()
+    public.is_not_blocked()
     AND EXISTS (SELECT 1 FROM public.carts c WHERE c.id = cart_id AND c.user_id = auth.uid())
   )
   WITH CHECK (
-    public.is_email_verified()
-    AND public.is_not_blocked()
+    public.is_not_blocked()
     AND EXISTS (SELECT 1 FROM public.carts c WHERE c.id = cart_id AND c.user_id = auth.uid())
   );
 

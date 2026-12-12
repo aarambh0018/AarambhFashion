@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Banknote, Lock, MapPin, Plus, CheckCircle2 } from 'lucide-react';
+import { Banknote, Lock, MapPin, Plus, CheckCircle2, Copy, Check, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '../../context/AuthContext';
 import { useCartStore } from '../../store/cartStore';
@@ -35,7 +35,7 @@ type AddressForm = z.infer<typeof addressSchema>;
 
 export function CheckoutPage() {
   const { user } = useAuth();
-  const { dbItems, clearDbCartLocal } = useCartStore();
+  const { dbItems, guestItems, cartRlsBlocked, mergeGuestCartToDb, clearDbCartLocal } = useCartStore();
   const { data: settings } = useSiteSettings();
   const location = useLocation();
   const navigate = useNavigate();
@@ -48,6 +48,14 @@ export function CheckoutPage() {
   const [showNewAddress, setShowNewAddress] = useState(false);
   const [notes, setNotes] = useState('');
   const [placingOrder, setPlacingOrder] = useState(false);
+  const [syncingCart, setSyncingCart] = useState(false);
+  const [copiedCartSql, setCopiedCartSql] = useState(false);
+
+  useEffect(() => {
+    if (user?.id && guestItems.length > 0 && dbItems.length === 0) {
+      mergeGuestCartToDb(user.id);
+    }
+  }, [user?.id, guestItems.length, dbItems.length, mergeGuestCartToDb]);
 
   const { data: addresses = [], isLoading: loadingAddresses } = useQuery({
     queryKey: ['addresses', user?.id],
@@ -186,6 +194,76 @@ export function CheckoutPage() {
       replace: true,
     });
   };
+
+  if (dbItems.length === 0 && guestItems.length > 0) {
+    const CART_RLS_SQL = `CREATE OR REPLACE FUNCTION public.is_email_verified()
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, auth AS $$
+  SELECT EXISTS (SELECT 1 FROM auth.users WHERE id = auth.uid() AND email_confirmed_at IS NOT NULL);
+$$;
+CREATE OR REPLACE FUNCTION public.is_not_blocked()
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT auth.uid() IS NOT NULL AND NOT EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND is_blocked = true);
+$$;
+DROP POLICY IF EXISTS "Verified users can create own cart" ON public.carts;
+CREATE POLICY "Verified users can create own cart" ON public.carts FOR INSERT WITH CHECK (auth.uid() = user_id AND public.is_not_blocked());
+DROP POLICY IF EXISTS "Verified users can insert own cart items" ON public.cart_items;
+CREATE POLICY "Verified users can insert own cart items" ON public.cart_items FOR INSERT WITH CHECK (public.is_not_blocked() AND EXISTS (SELECT 1 FROM public.carts c WHERE c.id = cart_id AND c.user_id = auth.uid()));`;
+
+    return (
+      <div className="max-w-2xl mx-auto px-4 py-14 space-y-5">
+        <SEO title="Checkout" />
+        <div className="bg-amber-50/90 border border-amber-200 rounded-2xl p-6 space-y-4 text-sm text-stone-800">
+          <h1 className="font-serif text-2xl font-semibold text-stone-900">
+            Sync Your Bag to Complete Checkout
+          </h1>
+          <p className="text-stone-600 leading-relaxed">
+            Your bag items are saved locally because your Supabase database&apos;s{' '}
+            <code className="bg-white px-1 rounded">carts</code> row-level security policy blocked database sync
+            {cartRlsBlocked ? ' (42501 RLS check)' : ''}. Run{' '}
+            <code className="bg-white px-1 rounded">004_fix_permissions_and_updates.sql</code> or the SQL below in your
+            Supabase SQL Editor, then click <strong>Retry Sync</strong>:
+          </p>
+          <pre className="bg-stone-900 text-stone-100 p-3.5 rounded-xl overflow-x-auto text-[11px] leading-relaxed font-mono">
+            {CART_RLS_SQL}
+          </pre>
+          <div className="flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={async () => {
+                await navigator.clipboard.writeText(CART_RLS_SQL);
+                setCopiedCartSql(true);
+                toast.success('SQL copied to clipboard');
+                setTimeout(() => setCopiedCartSql(false), 2500);
+              }}
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-white border border-stone-300 rounded-lg text-xs font-medium hover:bg-stone-50"
+            >
+              {copiedCartSql ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+              {copiedCartSql ? 'Copied SQL' : 'Copy SQL'}
+            </button>
+            <button
+              type="button"
+              disabled={syncingCart}
+              onClick={async () => {
+                if (!user) return;
+                setSyncingCart(true);
+                await mergeGuestCartToDb(user.id);
+                setSyncingCart(false);
+                if (useCartStore.getState().dbItems.length > 0) {
+                  toast.success('Bag synced! Ready to place order.');
+                } else {
+                  toast.error('Database sync still blocked. Please run the SQL in Supabase first.');
+                }
+              }}
+              className="inline-flex items-center gap-1.5 px-5 py-2 bg-accent hover:bg-accent-hover text-white rounded-lg text-xs font-medium disabled:opacity-60"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${syncingCart ? 'animate-spin' : ''}`} />
+              {syncingCart ? 'Syncing...' : 'Retry Sync'}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (dbItems.length === 0) {
     return (

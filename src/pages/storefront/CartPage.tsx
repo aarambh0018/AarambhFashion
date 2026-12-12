@@ -20,7 +20,12 @@ export function CartPage() {
   const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discount: number } | null>(null);
   const [checkingCoupon, setCheckingCoupon] = useState(false);
 
-  const items = user ? dbItems : guestItems;
+  const items = user
+    ? [
+        ...dbItems,
+        ...guestItems.filter((g) => !dbItems.some((d) => d.variant_id === g.variant_id)),
+      ]
+    : guestItems;
 
   const subtotal = items.reduce((sum, item) => {
     const price =
@@ -87,7 +92,7 @@ export function CartPage() {
         {/* Items */}
         <div className="lg:col-span-2 space-y-4">
           {items.map((item) => {
-            const key: string = user && 'id' in item ? String(item.id) : item.variant_id;
+            const key: string = 'id' in item ? String(item.id) : item.variant_id;
             const rawImg =
               item.product?.product_images?.find((i) => i.is_primary)?.url ||
               item.product?.product_images?.[0]?.url ||

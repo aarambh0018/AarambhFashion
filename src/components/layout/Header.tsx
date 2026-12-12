@@ -37,7 +37,12 @@ export function Header() {
   const [showSuggestions, setShowSuggestions] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
 
-  const activeCartItems = user ? dbItems : guestItems;
+  const activeCartItems = user
+    ? [
+        ...dbItems,
+        ...guestItems.filter((g) => !dbItems.some((d) => d.variant_id === g.variant_id)),
+      ]
+    : guestItems;
   const cartCount = activeCartItems.reduce((sum, item) => sum + item.quantity, 0);
 
   const topCategories = categories.filter((c) => !c.parent_id);

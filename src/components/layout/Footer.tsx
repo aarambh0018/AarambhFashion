@@ -155,6 +155,18 @@ export function Footer() {
             </Link>
           </div>
         </div>
+
+        <div className="border-t border-stone-300/50 mt-5 pt-4 text-center text-[11px] text-stone-500">
+          Made by Neel Raja and{' '}
+          <a
+            href="https://aarnavanand.substack.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-stone-700 hover:text-accent underline underline-offset-2 font-medium transition-colors"
+          >
+            Aarnav Anand
+          </a>
+        </div>
       </div>
     </footer>
   );

@@ -11,11 +11,22 @@ export interface GuestCartEntry {
   variant?: ProductVariant;
 }
 
+function isRlsOrPermissionError(err: { code?: string; message?: string } | null | undefined): boolean {
+  if (!err) return false;
+  const msg = (err.message || '').toLowerCase();
+  return (
+    err.code === '42501' ||
+    msg.includes('row-level security') ||
+    msg.includes('permission denied')
+  );
+}
+
 interface CartState {
   guestItems: GuestCartEntry[];
   dbItems: CartItem[];
   wishlistProductIds: string[];
   recentlyViewedIds: string[];
+  cartRlsBlocked: boolean;
   isLoading: boolean;
 
   // Actions
@@ -52,6 +63,7 @@ export const useCartStore = create<CartState>()(
       dbItems: [],
       wishlistProductIds: [],
       recentlyViewedIds: [],
+      cartRlsBlocked: false,
       isLoading: false,
 
       addRecentlyViewed: (productId) => {
@@ -110,9 +122,14 @@ export const useCartStore = create<CartState>()(
             quantity: g.quantity,
           }));
           const { error } = await supabase.rpc('merge_guest_cart', { p_items: payload });
-          if (!error) {
-            set({ guestItems: [] });
+          await get().fetchDbCart(userId);
+          // Only clear local guestItems if DB cart actually persisted items
+          if (!error && get().dbItems.length > 0) {
+            set({ guestItems: [], cartRlsBlocked: false });
+          } else if (error) {
+            set({ cartRlsBlocked: isRlsOrPermissionError(error) });
           }
+          return;
         }
         await get().fetchDbCart(userId);
       },
@@ -122,8 +139,7 @@ export const useCartStore = create<CartState>()(
           return { ok: false, error: `Only ${variant.stock} left in stock.` };
         }
 
-        // Guest user -> store in localStorage
-        if (!userId) {
+        const addToLocalFallback = () => {
           const existing = get().guestItems.find(
             (i) => i.product_id === product.id && i.variant_id === variant.id
           );
@@ -146,6 +162,11 @@ export const useCartStore = create<CartState>()(
             });
           }
           return { ok: true };
+        };
+
+        // Guest user -> store in localStorage
+        if (!userId) {
+          return addToLocalFallback();
         }
 
         // Logged-in but unverified -> block
@@ -157,11 +178,16 @@ export const useCartStore = create<CartState>()(
         }
 
         // Ensure cart row exists
-        let { data: cart } = await supabase
+        let { data: cart, error: cartFetchErr } = await supabase
           .from('carts')
           .select('id')
           .eq('user_id', userId)
           .maybeSingle();
+
+        if (cartFetchErr && isRlsOrPermissionError(cartFetchErr)) {
+          set({ cartRlsBlocked: true });
+          return addToLocalFallback();
+        }
 
         if (!cart) {
           const { data: newCart, error: cartErr } = await supabase
@@ -170,6 +196,10 @@ export const useCartStore = create<CartState>()(
             .select('id')
             .single();
           if (cartErr) {
+            if (isRlsOrPermissionError(cartErr)) {
+              set({ cartRlsBlocked: true });
+              return addToLocalFallback();
+            }
             return { ok: false, error: cartErr.message };
           }
           cart = newCart;
@@ -185,7 +215,13 @@ export const useCartStore = create<CartState>()(
             .from('cart_items')
             .update({ quantity: newQty })
             .eq('id', existingDb.id);
-          if (error) return { ok: false, error: error.message };
+          if (error) {
+            if (isRlsOrPermissionError(error)) {
+              set({ cartRlsBlocked: true });
+              return addToLocalFallback();
+            }
+            return { ok: false, error: error.message };
+          }
         } else {
           const { error } = await supabase.from('cart_items').insert({
             cart_id: cart.id,
@@ -193,9 +229,16 @@ export const useCartStore = create<CartState>()(
             variant_id: variant.id,
             quantity,
           });
-          if (error) return { ok: false, error: error.message };
+          if (error) {
+            if (isRlsOrPermissionError(error)) {
+              set({ cartRlsBlocked: true });
+              return addToLocalFallback();
+            }
+            return { ok: false, error: error.message };
+          }
         }
 
+        set({ cartRlsBlocked: false });
         await get().fetchDbCart(userId);
         return { ok: true };
       },
@@ -205,15 +248,21 @@ export const useCartStore = create<CartState>()(
           await get().removeItem({ userId, itemIdOrVariantId });
           return;
         }
-        if (!userId) {
+        const isLocalEntry =
+          !userId || get().guestItems.some((i) => i.variant_id === itemIdOrVariantId);
+
+        if (isLocalEntry) {
           set({
             guestItems: get().guestItems.map((i) =>
               i.variant_id === itemIdOrVariantId ? { ...i, quantity: Math.min(20, quantity) } : i
             ),
           });
-          return;
+          if (!userId) return;
         }
-        if (!isVerified) return;
+        if (!userId || !isVerified) return;
+
+        const isDbRow = get().dbItems.some((i) => i.id === itemIdOrVariantId);
+        if (!isDbRow) return;
 
         await supabase
           .from('cart_items')
@@ -223,12 +272,15 @@ export const useCartStore = create<CartState>()(
       },
 
       removeItem: async ({ userId, itemIdOrVariantId }) => {
-        if (!userId) {
+        if (!userId || get().guestItems.some((i) => i.variant_id === itemIdOrVariantId)) {
           set({
             guestItems: get().guestItems.filter((i) => i.variant_id !== itemIdOrVariantId),
           });
-          return;
+          if (!userId) return;
         }
+        const isDbRow = get().dbItems.some((i) => i.id === itemIdOrVariantId);
+        if (!isDbRow) return;
+
         await supabase.from('cart_items').delete().eq('id', itemIdOrVariantId);
         await get().fetchDbCart(userId);
       },
@@ -257,8 +309,8 @@ export const useCartStore = create<CartState>()(
         }
       },
 
-      clearLocalState: () => set({ dbItems: [], wishlistProductIds: [] }),
-      clearDbCartLocal: () => set({ dbItems: [] }),
+      clearLocalState: () => set({ dbItems: [], wishlistProductIds: [], cartRlsBlocked: false }),
+      clearDbCartLocal: () => set({ dbItems: [], cartRlsBlocked: false }),
     }),
     {
       name: 'aarambh-cart-storage',
