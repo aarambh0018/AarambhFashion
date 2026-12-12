@@ -19,6 +19,7 @@ import {
 } from '../../hooks/useStoreData';
 import { ProductCard, ProductCardSkeleton } from '../../components/product/ProductCard';
 import { SEO } from '../../components/common/SEO';
+import { ASSETS, resolveImageUrl } from '../../lib/assets';
 
 const PROMO_ICONS: Record<string, React.ReactNode> = {
   truck: <Truck className="w-5 h-5 text-accent" />,
@@ -88,12 +89,20 @@ export function HomePage() {
         <div className="relative h-[460px] sm:h-[540px] lg:h-[620px]">
           <picture>
             {activeBanner.image_mobile && (
-              <source media="(max-width: 640px)" srcSet={activeBanner.image_mobile} />
+              <source
+                media="(max-width: 640px)"
+                srcSet={resolveImageUrl(activeBanner.image_mobile, ASSETS.heroFestiveEthnic)}
+              />
             )}
             <img
-              src={activeBanner.image_desktop}
+              src={resolveImageUrl(activeBanner.image_desktop, ASSETS.heroFestiveEthnic)}
               alt={activeBanner.title}
               referrerPolicy="no-referrer"
+              onError={(e) => {
+                if (e.currentTarget.src !== ASSETS.heroFestiveEthnic) {
+                  e.currentTarget.src = ASSETS.heroFestiveEthnic;
+                }
+              }}
               className="w-full h-full object-cover object-center"
             />
           </picture>
@@ -210,10 +219,15 @@ export function HomePage() {
                     <div className="aspect-[3/4] rounded-xl overflow-hidden border border-stone-200/80 bg-[#F3EEE7]">
                       {cat.image_url ? (
                         <img
-                          src={cat.image_url}
+                          src={resolveImageUrl(cat.image_url, ASSETS.womenChanderiKurta)}
                           alt={cat.name}
                           loading="lazy"
                           referrerPolicy="no-referrer"
+                          onError={(e) => {
+                            if (e.currentTarget.src !== ASSETS.womenChanderiKurta) {
+                              e.currentTarget.src = ASSETS.womenChanderiKurta;
+                            }
+                          }}
                           className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
                         />
                       ) : (
@@ -324,47 +338,6 @@ export function HomePage() {
 
         return null;
       })}
-
-      {/* Editorial Heritage Story Band */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center bg-white border border-stone-200/80 rounded-2xl overflow-hidden">
-          <div className="aspect-[4/3] lg:aspect-auto lg:h-full bg-[#F3EEE7]">
-            <img
-              src="/src/assets/images/banarasi_silk_dupatta_1797072221637.jpg"
-              alt="Handwoven Banarasi Katan Silk Craftsmanship"
-              referrerPolicy="no-referrer"
-              className="w-full h-full object-cover"
-            />
-          </div>
-          <div className="p-8 sm:p-12 lg:p-14">
-            <p className="text-xs uppercase tracking-[0.2em] text-accent-gold font-medium mb-2">
-              Handcrafted in India
-            </p>
-            <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-stone-900 leading-snug">
-              Heirloom Looms, Tailored for Today
-            </h2>
-            <p className="mt-4 text-sm sm:text-base text-stone-600 leading-relaxed">
-              Every Aarambh Fashion garment begins with handwoven Chanderi, breathable Mulmul, or
-              Banarasi organza sourced directly from artisan clusters across Gujarat, Rajasthan,
-              Lucknow, and Varanasi—finished for effortless comfort and timeless grace.
-            </p>
-            <div className="mt-7 flex flex-wrap gap-4">
-              <Link
-                to="/page/about-us"
-                className="inline-flex items-center gap-2 px-6 py-3 bg-stone-900 hover:bg-stone-800 text-white text-sm font-medium rounded-lg transition"
-              >
-                Read Our Story <ArrowRight className="w-4 h-4" />
-              </Link>
-              <Link
-                to="/contact"
-                className="inline-flex items-center gap-2 px-6 py-3 border border-stone-300 hover:border-accent text-stone-800 hover:text-accent text-sm font-medium rounded-lg transition"
-              >
-                Styling Help
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { supabase } from '../../lib/supabase';
 import { compressImageToWebP } from '../../lib/imageCompressor';
 import { useSiteSettings } from '../../hooks/useStoreData';
 import { Banner, HomepageSectionConfig } from '../../types/database';
+import { ASSETS, resolveImageUrl } from '../../lib/assets';
 import { SEO } from '../../components/common/SEO';
 
 export function AdminBannersPage() {
@@ -199,7 +200,12 @@ export function AdminBannersPage() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {banners.map((b) => (
           <div key={b.id} className="bg-white border border-stone-200 rounded-xl overflow-hidden">
-            <img src={b.image_desktop} alt={b.title} className="w-full h-40 object-cover" />
+            <img
+              src={resolveImageUrl(b.image_desktop, ASSETS.heroFestiveEthnic)}
+              alt={b.title}
+              referrerPolicy="no-referrer"
+              className="w-full h-40 object-cover"
+            />
             <div className="p-4 flex items-center justify-between">
               <div>
                 <p className="font-semibold text-sm">{b.title}</p>

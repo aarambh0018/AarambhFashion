@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { Banner, Category, Product, SiteSettings } from '../types/database';
+import { ASSETS } from '../lib/assets';
 
 export const REMOVED_CATEGORY_SLUGS = new Set(['bags', 'footwear']);
 
@@ -48,8 +49,8 @@ export const FALLBACK_BANNERS: Banner[] = [
       "Handcrafted women's silhouettes woven in pure Chanderi, Mulmul, and Banarasi organza silk.",
     button_text: 'Explore Collection',
     button_link: '/shop',
-    image_desktop: '/src/assets/images/hero_festive_ethnic_1797072219841.jpg',
-    image_mobile: '/src/assets/images/hero_festive_ethnic_1797072219841.jpg',
+    image_desktop: ASSETS.heroFestiveEthnic,
+    image_mobile: ASSETS.heroFestiveEthnic,
     display_order: 1,
     is_active: true,
     start_date: null,
@@ -63,7 +64,7 @@ export const FALLBACK_CATEGORIES: Category[] = [
     name: 'Women',
     slug: 'women',
     description: 'Contemporary ethnic wear, sarees, kurtas, and festive silhouettes.',
-    image_url: '/src/assets/images/women_chanderi_kurta_1797072219801.jpg',
+    image_url: ASSETS.womenChanderiKurta,
     parent_id: null,
     display_order: 1,
     is_active: true,
@@ -75,7 +76,7 @@ export const FALLBACK_CATEGORIES: Category[] = [
     name: 'Sarees',
     slug: 'sarees',
     description: 'Handloom Banarasi, tissue silk & organza sarees.',
-    image_url: '/src/assets/images/banarasi_organza_saree_1797072220223.jpg',
+    image_url: ASSETS.banarasiOrganzaSaree,
     parent_id: null,
     display_order: 2,
     is_active: true,
@@ -87,7 +88,7 @@ export const FALLBACK_CATEGORIES: Category[] = [
     name: 'Jewellery',
     slug: 'jewellery',
     description: 'Kundan, pearl chandbalis, and heirloom statement pieces.',
-    image_url: '/src/assets/images/kundan_chandbali_jewellery_1797072220790.jpg',
+    image_url: ASSETS.kundanChandbaliJewellery,
     parent_id: null,
     display_order: 3,
     is_active: true,
@@ -99,7 +100,7 @@ export const FALLBACK_CATEGORIES: Category[] = [
     name: 'Accessories',
     slug: 'accessories',
     description: 'Handwoven Banarasi dupattas, stoles, and festive drapes.',
-    image_url: '/src/assets/images/banarasi_silk_dupatta_1797072221637.jpg',
+    image_url: ASSETS.banarasiSilkDupatta,
     parent_id: null,
     display_order: 4,
     is_active: true,

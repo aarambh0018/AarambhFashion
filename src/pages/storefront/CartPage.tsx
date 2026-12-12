@@ -7,6 +7,7 @@ import { useCartStore } from '../../store/cartStore';
 import { useSiteSettings } from '../../hooks/useStoreData';
 import { supabase } from '../../lib/supabase';
 import { formatINR } from '../../lib/constants';
+import { ASSETS, resolveImageUrl } from '../../lib/assets';
 import { SEO } from '../../components/common/SEO';
 
 export function CartPage() {
@@ -87,10 +88,11 @@ export function CartPage() {
         <div className="lg:col-span-2 space-y-4">
           {items.map((item) => {
             const key: string = user && 'id' in item ? String(item.id) : item.variant_id;
-            const img =
+            const rawImg =
               item.product?.product_images?.find((i) => i.is_primary)?.url ||
               item.product?.product_images?.[0]?.url ||
               '';
+            const img = resolveImageUrl(rawImg, ASSETS.womenChanderiKurta);
             const unitPrice =
               item.variant?.price_override ?? item.product?.sale_price ?? item.product?.price ?? 0;
 
@@ -100,7 +102,17 @@ export function CartPage() {
                 className="flex gap-4 p-4 border border-stone-200 rounded-xl bg-white"
               >
                 <Link to={`/product/${item.product?.slug}`} className="w-24 h-32 shrink-0 rounded-lg overflow-hidden bg-stone-100">
-                  {img && <img src={img} alt={item.product?.name} className="w-full h-full object-cover" />}
+                  <img
+                    src={img}
+                    alt={item.product?.name}
+                    referrerPolicy="no-referrer"
+                    onError={(e) => {
+                      if (e.currentTarget.src !== ASSETS.womenChanderiKurta) {
+                        e.currentTarget.src = ASSETS.womenChanderiKurta;
+                      }
+                    }}
+                    className="w-full h-full object-cover"
+                  />
                 </Link>
 
                 <div className="flex-1 min-w-0 flex flex-col justify-between">

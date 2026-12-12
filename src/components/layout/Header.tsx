@@ -18,6 +18,7 @@ import { useCategories, useSiteSettings } from '../../hooks/useStoreData';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 import { formatINR } from '../../lib/constants';
 import { Product } from '../../types/database';
+import { resolveImageUrl } from '../../lib/assets';
 
 export function Header() {
   const { user, profile, isEmailVerified, isAdmin, signOut } = useAuth();
@@ -369,10 +370,10 @@ export function Header() {
               {showSuggestions && suggestions.length > 0 && (
                 <div className="absolute left-0 right-0 mt-1.5 bg-white border border-stone-200 rounded-xl shadow-lg overflow-hidden z-50">
                   {suggestions.map((p) => {
-                    const img =
+                    const img = resolveImageUrl(
                       p.product_images?.find((i) => i.is_primary)?.url ||
-                      p.product_images?.[0]?.url ||
-                      '';
+                        p.product_images?.[0]?.url
+                    );
                     return (
                       <Link
                         key={p.id}

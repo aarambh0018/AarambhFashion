@@ -22,8 +22,7 @@ import { formatINR, getDiscountPercent, INDIAN_PIN_REGEX, formatDateIN } from '.
 import { Product, Review, ServiceablePincode } from '../../types/database';
 import { ProductCard } from '../../components/product/ProductCard';
 import { SEO } from '../../components/common/SEO';
-
-const FALLBACK_PDP_IMAGE = '/src/assets/images/women_chanderi_kurta_1797072219801.jpg';
+import { ASSETS, resolveImageUrl } from '../../lib/assets';
 
 export function ProductDetailPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -133,14 +132,19 @@ export function ProductDetailPage() {
       return [
         {
           id: 'fallback',
-          url: FALLBACK_PDP_IMAGE,
+          url: ASSETS.womenChanderiKurta,
           alt_text: product?.name || 'Product',
         },
       ];
     }
-    return [...product.product_images].sort((a, b) =>
-      a.is_primary === b.is_primary ? a.display_order - b.display_order : a.is_primary ? -1 : 1
-    );
+    return [...product.product_images]
+      .sort((a, b) =>
+        a.is_primary === b.is_primary ? a.display_order - b.display_order : a.is_primary ? -1 : 1
+      )
+      .map((img) => ({
+        ...img,
+        url: resolveImageUrl(img.url, ASSETS.womenChanderiKurta),
+      }));
   }, [product]);
 
   const activeVariant = useMemo(() => {

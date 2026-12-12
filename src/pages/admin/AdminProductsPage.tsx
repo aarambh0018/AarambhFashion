@@ -17,6 +17,7 @@ import { toast } from 'sonner';
 import { supabase } from '../../lib/supabase';
 import { compressImageToWebP } from '../../lib/imageCompressor';
 import { formatINR, slugify } from '../../lib/constants';
+import { ASSETS, resolveImageUrl } from '../../lib/assets';
 import { Category, Product } from '../../types/database';
 import { SEO } from '../../components/common/SEO';
 
@@ -412,7 +413,14 @@ export function AdminProductsPage() {
                       />
                     </td>
                     <td className="px-4 py-3 flex items-center gap-3">
-                      {img && <img src={img} alt="" className="w-10 h-12 object-cover rounded" />}
+                      {img && (
+                        <img
+                          src={resolveImageUrl(img, ASSETS.womenChanderiKurta)}
+                          alt={p.name}
+                          referrerPolicy="no-referrer"
+                          className="w-10 h-12 object-cover rounded"
+                        />
+                      )}
                       <div>
                         <p className="font-medium text-stone-900">{p.name}</p>
                         <p className="text-xs text-stone-500">{p.sku || p.slug}</p>
@@ -612,7 +620,12 @@ export function AdminProductsPage() {
               <div className="flex flex-wrap gap-3">
                 {images.map((img, idx) => (
                   <div key={idx} className="relative w-24 border rounded-lg p-1 bg-stone-50">
-                    <img src={img.url} alt="" className="w-full h-24 object-cover rounded" />
+                    <img
+                      src={resolveImageUrl(img.url, ASSETS.womenChanderiKurta)}
+                      alt=""
+                      referrerPolicy="no-referrer"
+                      className="w-full h-24 object-cover rounded"
+                    />
                     <div className="flex items-center justify-between mt-1 text-[10px]">
                       <button
                         type="button"

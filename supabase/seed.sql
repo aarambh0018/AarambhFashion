@@ -9,9 +9,9 @@ INSERT INTO public.site_settings (id) VALUES (1) ON CONFLICT (id) DO NOTHING;
 
 -- 2. CATEGORIES (Women-only catalog: Women, Jewellery, Accessories + subcategories)
 INSERT INTO public.categories (name, slug, description, image_url, display_order, is_active) VALUES
-  ('Women', 'women', 'Contemporary ethnic wear, sarees, kurtas, and festive silhouettes.', '/src/assets/images/women_chanderi_kurta_1797072219801.jpg', 1, true),
-  ('Accessories', 'accessories', 'Handwoven dupattas, stoles, and festive drapes.', '/src/assets/images/banarasi_silk_dupatta_1797072221637.jpg', 2, true),
-  ('Jewellery', 'jewellery', 'Kundan, oxidized silver, and temple-inspired statement pieces.', '/src/assets/images/kundan_chandbali_jewellery_1797072220790.jpg', 3, true)
+  ('Women', 'women', 'Contemporary ethnic wear, sarees, kurtas, and festive silhouettes.', '/images/women_chanderi_kurta.jpg', 1, true),
+  ('Accessories', 'accessories', 'Handwoven dupattas, stoles, and festive drapes.', '/images/banarasi_silk_dupatta.jpg', 2, true),
+  ('Jewellery', 'jewellery', 'Kundan, oxidized silver, and temple-inspired statement pieces.', '/images/kundan_chandbali_jewellery.jpg', 3, true)
 ON CONFLICT (slug) DO NOTHING;
 
 -- Subcategories
@@ -32,8 +32,8 @@ INSERT INTO public.banners (title, subtitle, button_text, button_link, image_des
     'Handcrafted women''s silhouettes in pure Chanderi, Mulmul, and Banarasi silk.',
     'Explore Collection',
     '/shop?tag=festive',
-    '/src/assets/images/hero_festive_ethnic_1797072219841.jpg',
-    '/src/assets/images/hero_festive_ethnic_1797072219841.jpg',
+    '/images/hero_festive_ethnic.jpg',
+    '/images/hero_festive_ethnic.jpg',
     1,
     true
   ),
@@ -42,8 +42,8 @@ INSERT INTO public.banners (title, subtitle, button_text, button_link, image_des
     'Complete your festive ensemble with handwoven Banarasi drapes and Kundan accents.',
     'Shop Jewellery',
     '/category/jewellery',
-    '/src/assets/images/kundan_chandbali_jewellery_1797072220790.jpg',
-    '/src/assets/images/kundan_chandbali_jewellery_1797072220790.jpg',
+    '/images/kundan_chandbali_jewellery.jpg',
+    '/images/kundan_chandbali_jewellery.jpg',
     2,
     true
   );
@@ -63,15 +63,15 @@ BEGIN
 
   FOR p IN
     SELECT * FROM (VALUES
-      ('Zari Embroidered Chanderi Kurta Set', 'zari-chanderi-kurta-set', v_women, 'Aarambh', 3499, 2799, 'AF-WM-001', 'Pure Chanderi Silk Blend', 'Dry clean only', ARRAY['S','M','L','XL'], ARRAY['Maroon','Ivory'], true, true, true, ARRAY['festive','kurta','ethnic'], '/src/assets/images/women_chanderi_kurta_1797072219801.jpg', 'Elegant Chanderi silk blend kurta set with delicate zari border, matching palazzos, and organza dupatta.'),
-      ('Banarasi Organza Tissue Saree', 'banarasi-organza-tissue-saree', v_women, 'Aarambh Heritage', 5999, 4499, 'AF-WM-002', 'Pure Organza Silk', 'Dry clean only', ARRAY['Free Size'], ARRAY['Gold','Rose Pink'], true, false, true, ARRAY['festive','saree','wedding'], '/src/assets/images/banarasi_organza_saree_1797072220223.jpg', 'Lightweight Banarasi organza tissue saree with woven floral motifs and an unstitched silk blouse piece.'),
-      ('Jaipuri Block Print Cotton Anarkali', 'jaipuri-block-print-anarkali', v_women, 'Aarambh', 2499, 1899, 'AF-WM-003', '100% Cambric Cotton', 'Gentle cold hand wash', ARRAY['XS','S','M','L','XL'], ARRAY['Indigo','Mustard'], false, true, false, ARRAY['cotton','dailywear','anarkali'], '/src/assets/images/women_chanderi_kurta_1797072219801.jpg', 'Breathable hand-block printed Anarkali kurta crafted in Jaipur with gota patti neckline detailing.'),
-      ('Ivory Mulmul Chikankari Kurti', 'ivory-mulmul-chikankari-kurti', v_women, 'Lucknowi Loom', 1999, 1499, 'AF-WM-004', 'Pure Mulmul Cotton', 'Hand wash separately', ARRAY['S','M','L','XL','XXL'], ARRAY['Ivory','Sage Green'], false, true, true, ARRAY['chikankari','summer','kurti'], '/src/assets/images/hero_festive_ethnic_1797072219841.jpg', 'Authentic Lucknowi hand-embroidered Chikankari kurti on feather-soft mulmul cotton.'),
-      ('Pleated Indo-Western Midi Dress', 'pleated-indo-western-midi', v_women, 'Aarambh Studio', 2999, NULL, 'AF-WM-005', 'Crepe Georgette', 'Machine wash cold gentle', ARRAY['XS','S','M','L'], ARRAY['Rust','Black'], true, true, false, ARRAY['western','dress','party'], '/src/assets/images/banarasi_organza_saree_1797072220223.jpg', 'Flowing pleated midi dress with cinched waist and subtle metallic thread accents.'),
-      ('Handwoven Banarasi Silk Dupatta', 'handwoven-banarasi-dupatta', v_acc, 'Aarambh Heritage', 2199, 1699, 'AF-AC-001', 'Katan Silk Blend', 'Dry clean only', ARRAY['Free Size'], ARRAY['Crimson','Gold'], true, false, true, ARRAY['dupatta','festive','silk'], '/src/assets/images/banarasi_silk_dupatta_1797072221637.jpg', '2.5-meter Banarasi brocade dupatta with hand-knotted tassels.'),
-      ('Pashmina Blend Winter Stole', 'pashmina-blend-winter-stole', v_acc, 'Aarambh', 1599, 1199, 'AF-AC-002', 'Wool & Viscose', 'Dry clean only', ARRAY['Free Size'], ARRAY['Camel','Maroon'], false, true, false, ARRAY['stole','winter','accessory'], '/src/assets/images/banarasi_silk_dupatta_1797072221637.jpg', 'Soft paisley-woven stole to layer over kurtas, coats, or sarees.'),
-      ('Kundan & Pearl Chandbali Earrings', 'kundan-pearl-chandbali', v_jewel, 'Aarambh Jewels', 1499, 1099, 'AF-JW-001', '22K Gold Plated Brass', 'Store in airtight pouch', ARRAY['Free Size'], ARRAY['Gold'], true, true, true, ARRAY['earrings','kundan','festive'], '/src/assets/images/kundan_chandbali_jewellery_1797072220790.jpg', 'Statement crescent chandbalis studded with kundan stones and freshwater pearl drops.'),
-      ('Oxidized Silver Temple Choker Set', 'oxidized-silver-temple-choker', v_jewel, 'Aarambh Jewels', 1299, 899, 'AF-JW-002', 'German Silver', 'Wipe with soft cloth', ARRAY['Free Size'], ARRAY['Antique Silver'], false, true, false, ARRAY['choker','oxidized','jewellery'], '/src/assets/images/kundan_chandbali_jewellery_1797072220790.jpg', 'Artisanal oxidized silver choker necklace paired with matching jhumka earrings.')
+      ('Zari Embroidered Chanderi Kurta Set', 'zari-chanderi-kurta-set', v_women, 'Aarambh', 3499, 2799, 'AF-WM-001', 'Pure Chanderi Silk Blend', 'Dry clean only', ARRAY['S','M','L','XL'], ARRAY['Maroon','Ivory'], true, true, true, ARRAY['festive','kurta','ethnic'], '/images/women_chanderi_kurta.jpg', 'Elegant Chanderi silk blend kurta set with delicate zari border, matching palazzos, and organza dupatta.'),
+      ('Banarasi Organza Tissue Saree', 'banarasi-organza-tissue-saree', v_women, 'Aarambh Heritage', 5999, 4499, 'AF-WM-002', 'Pure Organza Silk', 'Dry clean only', ARRAY['Free Size'], ARRAY['Gold','Rose Pink'], true, false, true, ARRAY['festive','saree','wedding'], '/images/banarasi_organza_saree.jpg', 'Lightweight Banarasi organza tissue saree with woven floral motifs and an unstitched silk blouse piece.'),
+      ('Jaipuri Block Print Cotton Anarkali', 'jaipuri-block-print-anarkali', v_women, 'Aarambh', 2499, 1899, 'AF-WM-003', '100% Cambric Cotton', 'Gentle cold hand wash', ARRAY['XS','S','M','L','XL'], ARRAY['Indigo','Mustard'], false, true, false, ARRAY['cotton','dailywear','anarkali'], '/images/women_chanderi_kurta.jpg', 'Breathable hand-block printed Anarkali kurta crafted in Jaipur with gota patti neckline detailing.'),
+      ('Ivory Mulmul Chikankari Kurti', 'ivory-mulmul-chikankari-kurti', v_women, 'Lucknowi Loom', 1999, 1499, 'AF-WM-004', 'Pure Mulmul Cotton', 'Hand wash separately', ARRAY['S','M','L','XL','XXL'], ARRAY['Ivory','Sage Green'], false, true, true, ARRAY['chikankari','summer','kurti'], '/images/hero_festive_ethnic.jpg', 'Authentic Lucknowi hand-embroidered Chikankari kurti on feather-soft mulmul cotton.'),
+      ('Pleated Indo-Western Midi Dress', 'pleated-indo-western-midi', v_women, 'Aarambh Studio', 2999, NULL, 'AF-WM-005', 'Crepe Georgette', 'Machine wash cold gentle', ARRAY['XS','S','M','L'], ARRAY['Rust','Black'], true, true, false, ARRAY['western','dress','party'], '/images/banarasi_organza_saree.jpg', 'Flowing pleated midi dress with cinched waist and subtle metallic thread accents.'),
+      ('Handwoven Banarasi Silk Dupatta', 'handwoven-banarasi-dupatta', v_acc, 'Aarambh Heritage', 2199, 1699, 'AF-AC-001', 'Katan Silk Blend', 'Dry clean only', ARRAY['Free Size'], ARRAY['Crimson','Gold'], true, false, true, ARRAY['dupatta','festive','silk'], '/images/banarasi_silk_dupatta.jpg', '2.5-meter Banarasi brocade dupatta with hand-knotted tassels.'),
+      ('Pashmina Blend Winter Stole', 'pashmina-blend-winter-stole', v_acc, 'Aarambh', 1599, 1199, 'AF-AC-002', 'Wool & Viscose', 'Dry clean only', ARRAY['Free Size'], ARRAY['Camel','Maroon'], false, true, false, ARRAY['stole','winter','accessory'], '/images/banarasi_silk_dupatta.jpg', 'Soft paisley-woven stole to layer over kurtas, coats, or sarees.'),
+      ('Kundan & Pearl Chandbali Earrings', 'kundan-pearl-chandbali', v_jewel, 'Aarambh Jewels', 1499, 1099, 'AF-JW-001', '22K Gold Plated Brass', 'Store in airtight pouch', ARRAY['Free Size'], ARRAY['Gold'], true, true, true, ARRAY['earrings','kundan','festive'], '/images/kundan_chandbali_jewellery.jpg', 'Statement crescent chandbalis studded with kundan stones and freshwater pearl drops.'),
+      ('Oxidized Silver Temple Choker Set', 'oxidized-silver-temple-choker', v_jewel, 'Aarambh Jewels', 1299, 899, 'AF-JW-002', 'German Silver', 'Wipe with soft cloth', ARRAY['Free Size'], ARRAY['Antique Silver'], false, true, false, ARRAY['choker','oxidized','jewellery'], '/images/kundan_chandbali_jewellery.jpg', 'Artisanal oxidized silver choker necklace paired with matching jhumka earrings.')
     ) AS t(name, slug, cat_id, brand, price, sale_price, sku, fabric, care, sizes, colors, is_feat, is_new, is_best, tags, img_url, descr)
   LOOP
     INSERT INTO public.products (

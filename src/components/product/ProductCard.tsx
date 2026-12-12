@@ -6,8 +6,7 @@ import { Product } from '../../types/database';
 import { formatINR, getDiscountPercent } from '../../lib/constants';
 import { useAuth } from '../../context/AuthContext';
 import { useCartStore } from '../../store/cartStore';
-
-const FALLBACK_PRODUCT_IMAGE = '/src/assets/images/women_chanderi_kurta_1797072219801.jpg';
+import { ASSETS, resolveImageUrl } from '../../lib/assets';
 
 export function ProductCard({ product }: { product: Product }) {
   const { user } = useAuth();
@@ -15,10 +14,10 @@ export function ProductCard({ product }: { product: Product }) {
   const isWishlisted = wishlistProductIds.includes(product.id);
   const [imgError, setImgError] = useState(false);
 
-  const primaryImage =
+  const rawImage =
     product.product_images?.find((img) => img.is_primary)?.url ||
-    product.product_images?.[0]?.url ||
-    FALLBACK_PRODUCT_IMAGE;
+    product.product_images?.[0]?.url;
+  const primaryImage = resolveImageUrl(rawImage, ASSETS.womenChanderiKurta);
 
   const discount = getDiscountPercent(product.price, product.sale_price);
   const effectivePrice = product.sale_price ?? product.price;

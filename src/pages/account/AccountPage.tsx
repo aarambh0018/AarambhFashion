@@ -15,6 +15,7 @@ import { toast } from 'sonner';
 import { useAuth } from '../../context/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { formatINR, formatDateIN, formatDateTimeIN, ORDER_STATUS_FLOW } from '../../lib/constants';
+import { ASSETS, resolveImageUrl } from '../../lib/assets';
 import { Address, Order, WishlistItem } from '../../types/database';
 import { ProductCard } from '../../components/product/ProductCard';
 import { SEO } from '../../components/common/SEO';
@@ -229,7 +230,12 @@ export function AccountPage() {
                     {selectedOrder.order_items?.map((oi) => (
                       <div key={oi.id} className="flex items-center gap-3 p-3 bg-stone-50 rounded-lg">
                         {oi.product_image && (
-                          <img src={oi.product_image} alt="" className="w-12 h-14 object-cover rounded" />
+                          <img
+                            src={resolveImageUrl(oi.product_image, ASSETS.womenChanderiKurta)}
+                            alt={oi.product_name}
+                            referrerPolicy="no-referrer"
+                            className="w-12 h-14 object-cover rounded"
+                          />
                         )}
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-medium text-stone-900 truncate">{oi.product_name}</p>
