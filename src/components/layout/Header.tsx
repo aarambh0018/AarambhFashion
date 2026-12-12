@@ -27,6 +27,7 @@ export function Header() {
   const { data: categories = [] } = useCategories();
   const navigate = useNavigate();
 
+  const [maintenanceDismissed, setMaintenanceDismissed] = useState(false);
   const [announcementDismissed, setAnnouncementDismissed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [megaMenuOpen, setMegaMenuOpen] = useState(false);
@@ -89,6 +90,34 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-40 bg-[#FAF8F5]/95 backdrop-blur-md border-b border-stone-200/80">
+      {/* Slim Scheduled Maintenance Notice */}
+      {!maintenanceDismissed && (
+        <div className="bg-amber-950 text-amber-50 text-xs py-1.5 px-8 relative flex items-center justify-center min-h-[32px] border-b border-amber-900/60">
+          <p className="text-center tracking-wide flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5">
+            <AlertTriangle className="w-3.5 h-3.5 text-amber-300 shrink-0 inline" />
+            <span>
+              Scheduled Maintenance: Website may be down from 7:45 pm to 8:45 pm on Dec. 15 due to maintenance by our database provider, Supabase.
+            </span>
+            <a
+              href="https://status.supabase.com/incidents/01M9E9V6PMFTZS1HH7SMEHGWD1"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline underline-offset-2 font-semibold text-amber-200 hover:text-white whitespace-nowrap"
+            >
+              View Status →
+            </a>
+          </p>
+          <button
+            type="button"
+            onClick={() => setMaintenanceDismissed(true)}
+            aria-label="Dismiss maintenance notice"
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-amber-300/80 hover:text-white p-1"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
       {/* Slim Dismissible Announcement Bar (<= 36px) */}
       {!announcementDismissed && settings?.announcement_active && settings?.announcement_text && (
         <div className="bg-stone-900 text-stone-100 text-xs py-1.5 px-8 relative flex items-center justify-center min-h-[32px]">
